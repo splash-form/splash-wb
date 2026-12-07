@@ -1,0 +1,3 @@
+The tab icons terminology, definition, opt and slots are derived from the icons of the openEHR BMM
+models (openehr-bmm, resources/icons: dv_text, cluster, slot), licensed under the Apache License,
+Version 2.0: simplified, recoloured and rescaled. The other icons are original.

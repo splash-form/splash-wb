@@ -1,0 +1,152 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project Overview
+
+splash-wb is the software of the **SPLASH WorkBench** (short name **Splash-WB**; the long form,
+"SPLASH WorkBench", is used in window titles, the About box, etc.): the desktop GUI of the SPLASH
+tools (Kotlin/JVM, Compose Multiplatform), separated from the back-end code (Task22). It holds
+only UI code; the back-end lives in the sibling repos, pulled in as Gradle **composite builds**
+and referenced by coordinate (`org.splashform:<module>:<version>`, substituted with the real
+projects at source level, whatever the version string):
+
+* [`grammar-tools`](../grammar-tools): the shared grammars and `grammarUtils`;
+* [`bmm-tools`](../bmm-tools): BMM models (`bmmModel`, `bmmParser`, `bmmPublish`), the
+  terminology and units repositories (`terminology`), ...;
+* [`amm-tools`](../amm-tools): archetypes (`ammModel`, `ammParser`, `ammUtils`,
+  `adl14Converter`), and the `awb` command-line tool.
+
+The dependency direction is grammar-tools → bmm-tools → amm-tools → splash-wb; none of the
+back-end repos depends on this one, and none has Compose code.
+
+Modules:
+
+* `workbenchUi`: the UI components of the workbenches, not specific to BMM or archetypes;
+* `bmmUi`: the BMM views shared by the workbenches (icons, class closure trees);
+* `terminologyUi`: the views of the terminology and units repositories;
+* `bmmWorkbench`: the BMM workbench;
+* `awbGui`: the archetype workbench.
+
+The plan (Task22, `.claude/Task22.md`) is one app, Splash-WB, with a window kind each for models,
+archetype libraries and knowledge resources; its delivery is Task21 (amm-tools'
+`.claude/Task21.md`).
+
+## Build Commands
+
+```bash
+./gradlew build                 # Build and test all modules (and the included builds they use)
+./gradlew :bmmWorkbench:run     # the BMM workbench
+./gradlew :awbGui:run           # the archetype workbench
+```
+
+Compose needs Google's Maven repository (AndroidX dependencies), declared in `settings.gradle.kts`.
+The JVM toolchain (17) and the common dependencies are set by `convention.build-convention`
+(`buildSrc`), as in the sibling repos; this repo's version is `splashWbVersion` in
+`gradle.properties`, with the sibling repos' versions (kept in sync by hand).
+
+## BMM workbench (`bmmWorkbench`) and the shared UI modules
+
+`bmmWorkbench` is a desktop GUI (Compose Multiplatform) for browsing a BMM repository:
+```
+./gradlew :bmmWorkbench:run --args="<BMM repository root>"   # no argument: reload the last repository
+```
+The UI components not specific to BMM (lazy `TreeView`/`TreeSource`, `TabbedPane`, `MiniTabs`,
+`HorizontalSplitPane`, `TableView`, `CodeEditor` (with `CodePalette`, the colours of the kinds of token of the languages shown, e.g. BMML, cADL), `ConsolePane` (and `ConsoleFrame`, a console that can be pinned under the panes or lie over them), Markdown, icons, the routing of
+`Logger` to consoles, and `PlacedWindow` for windows placed and sized as saved) are in the
+`workbenchUi` module (package `org.splashform.workbenchUi`), also used by the archetype
+workbench (`awbGui`). A `TreeView` with `columns` is a
+tree-table. The BMM views shared with `awbGui` (`BmmIcons` and the SVGs of BMM elements, and
+`ClosureTreeSource`, the closure of a class under its properties, and `RmIcons`, the icons of the
+classes of reference models, as published in their BMM repositories: SVGs named by class, in
+`<repository>/resources/icons/light`, and `dark` for `_dark` variants; there are no RM-specific
+icons in the tools; `bin/make_openehr_icons.py` redraws some of those of openEHR, and
+`bin/icon_sheet.py` renders a sheet of icons to check them) are in the `bmmUi` module
+(package `org.splashform.bmmUi`); `org.splashform.bmmWorkbench`
+holds the rest of the BMM-specific parts. The left panel of the workbench has the tabs Models (the
+tree of the models), Terminology and Units (the knowledge resources, from `terminologyUi`), and its
+tool bar a Language selector (the language of the terminologies' texts, `language` in
+`bmmwb.cfg.json`). A value constraint of a feature type (`«openehr.setting»`) that refers to a
+value set (or code set) of the terminologies is a link selecting it in the Terminology tree
+(`ClassActions.valueConstraintAction`).
+Compose needs Google's Maven repository (AndroidX dependencies), declared in `settings.gradle.kts`.
+
+## terminologyUi — views of the knowledge resources
+Package: `org.splashform.terminologyUi` 
+
+The views of the terminology and units repositories (`terminology` module, from `TerminologyEnv`),
+shared by the BMM workbench and the archetype workbench (Task20 of amm-tools): a
+`KnowledgeState` per window (the repositories, read again by `reload`, from the trees' context
+menu; the trees' states; the row to show in each resource, `focus`); `KnowledgePane`, the tree of a
+`KnowledgeKind` (Terminology: Code systems, then every issuer, empty ones too, with its number of
+resources, `openehr (21)`, and its Code sets, Terminology and Value sets, those it has; Units:
+Property-units) under the workbench's tabs, with a search
+(`KnowledgeSearch`: code systems, aliases, codes, concepts, value sets, properties, units); and the
+views of the `KnowledgeResource`s in the workbench's tabs (`knowledgeTab`, `KnowledgeView`: tables
+of the code systems and aliases, codes, concepts with their rubrics in one language (the
+workbench's, else `en`) and value sets, value set members; the properties as a flat tree-table,
+each expandable to its units), the row found by a search highlighted (`TableView.highlighted`).
+Icons in `icons/knowledge` (the `T` of the terminologies, the `U` of the units, ...).
+
+## Archetype workbench (`awbGui`)
+
+`awbGui`: the archetype workbench, a desktop GUI (Compose Multiplatform) browsing archetype
+libraries, one per window:
+`./gradlew :awbGui:run --args="[--cfg <awb.cfg.json>] [--bmm-cfg <bmmwb.cfg.json>] [<library>]"`.
+Its library tree has a tab each for the archetypes and the templates and overlays (each under
+the archetype it specialises, those archetypes shown too), by RM class or by file (`LibraryTreeSource`, `LibraryArtefactKind`); its console is pinned
+under the panes by default, or can lie over them.
+The ADL texts shown (source, flat and OPT in ADL, `definition.cdl`) have their definition
+sections (cADL) coloured, by the compiler's cADL lexer (`adlLanguage.Cadl2Tokenizer`, finding the
+sections with `Adl2Lexer`), in the colours of the BMM workbench (`workbenchUi.CodePalette`).
+Its Tools menu has a dialog each (Task015) to export a library (`gen/`), write its reports
+(`reports/`), and its knowledge graph and IKM ontologies (`kg/`), each a grid of the outputs
+to tick (`ExportOutput`, `ReportOutput`); the settings, the same for all libraries, are kept in
+the `outputs` member of `awb.cfg.json` (`OutputSettings`), saved on each run. Only the files of
+the outputs ticked are written afresh. (`awb` itself does not use these settings yet.)
+Tools > ADL 1.4 conversion..., shown only for a library with an `adl14/` directory, opens a
+window to run the ADL 1.4 converter (`Adl14ToolState`; options: convert the `.oet` templates,
+convert the `.t.json` templates, open the library again and compile it), with its progress and result; the logs of the conversion
+replace those of the last one in `logs/` (see the ADL 1.4 converter below).
+Tools > TODO/FIXME... opens a window, kept on top, of the TODOs and FIXMEs of the library's
+artefacts, found in their shredded forms (`amm2Materializer.ShreddedTodoFinder`: the texts that
+can be translated, through the `todos` of the section DTOs, and the comments of
+`definition.cdl`), scanned again as their files change; a click on a location opens its page
+(the definition source at its line, the description, terminology or annotations).
+File > Add library... (also a button under the list of libraries, when none is shown) adds a
+library directory the user chooses to the config, named by its key, if
+`ArchetypeLibraries.validCandidateLibrary` and not in the config already (`AwbApp.addLibrary`,
+else a dialog says why), saves the config, and opens the library.
+The definition tree shows removed nodes (objects with `occurrences matches {0}`, common in flat
+templates, and attributes with `existence matches {0}`), with their subtrees, unless hidden by
+its "Hide removed" toggle. Flat forms keep removed nodes, with their subtrees (the flattener
+marks a node prohibited by its own id rather than deleting it, and keeps the objects of a
+prohibited attribute); OPTs have none (`OperationalTemplateBuilder` removes them, and the
+attributes left with no objects).
+The default value of an object (`.default matches {...}`) is a `.default` node after its
+attributes, expanding to its attributes and values, with icons of their own (`icons/am`:
+`default_block-*`, `c_attribute-default`, `c_complex_object-default-*`,
+`c_primitive_object-default-*`: hollow, with `=`), its labels and values in yellow; primitive
+defaults (`; = value`) show, in yellow, in the
+constraint column. The OPT tab's first sub-tab, Tree, shows the OPT as the definition tree, with
+the texts of the codes of included archetypes from their component terminologies.
+A `use_archetype` node of the definition tree has a context menu item Show in library tree,
+selecting the archetype, template or overlay it refers to in the library tree.
+The Id-coding button (top right, by Language) shows all codes (definition tree, terminology,
+paths, flat/OPT/definition source texts) in ADL 2 coding or ADL 1.4 coding (`CodeDisplay`: the
+ADL 1.4 codes recorded by the shredder, else `Adl2TermCodeTools.adl2CodeToAdl14Code`), in all
+windows, kept in `awb.cfg.json` (`display_id_coding`).
+Its menus are File, View, Library, Tools and Help (About). The tabs of an artefact's page have
+icons (`icons/tabs`, some derived from the openEHR BMM icons, see its `NOTICE.txt`); those of
+Validity and Conversion are red or yellow when their messages have errors or warnings.
+Tools > ADL 1.4 codes... opens a window, kept on top, of the ADL 2 codes of the artefact selected
+with their ADL 1.4 codes (from the shredder's code map), following the selection
+(`Adl14CodesToolState`).
+The left panel's tabs Terminology and Units (after Archetypes and Templates) show the knowledge
+resources, the terminology and units repositories, as in the BMM workbench (`terminologyUi` of
+bmm-tools, Task20): their trees and search, the resources opened among the archetype tabs, the
+terminologies' texts in the language of the Language selector (which offers the terminologies'
+languages when a resource's tab is selected), else `en`.
+File > Config... opens `awb.cfg.json` in the editor of the platform (as the BMM workbench's
+File > Config...), read again when a window is next focused.
+Compose needs Google's Maven repository (AndroidX dependencies), declared in `settings.gradle.kts`.
