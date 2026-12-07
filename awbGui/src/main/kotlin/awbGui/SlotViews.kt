@@ -1,5 +1,6 @@
 package org.splashform.awbGui
 
+import org.splashform.workbenchUi.CentredText
 import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row

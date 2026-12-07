@@ -1,5 +1,8 @@
 package org.splashform.bmmWorkbench
 
+import org.splashform.appUtils.ToolWindowState
+import org.splashform.appUtils.Platform
+import org.splashform.appUtils.Confirmation
 import org.splashform.bmmModel.definitions.BmmSyntaxDefinitions
 import org.splashform.terminologyUi.KnowledgeKind
 import org.splashform.terminologyUi.KnowledgeResource
@@ -320,7 +323,7 @@ class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
         if (!file.isFile)
             saveConfig()
         scope.launch {
-            val error = withContext(Dispatchers.IO) { openInEditor(file) }
+            val error = withContext(Dispatchers.IO) { Platform.openInEditor(file) }
             error?.let { it ->
                 status = "Cannot open ${file.path}: $it"
                 Logger.warn { "Cannot open ${file.path}: $it" }
@@ -345,7 +348,7 @@ class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
     /** Show [file] in the file manager of the platform; if it cannot be, say why in the status and the log. */
     fun showInFileSystem(file: File) {
         scope.launch {
-            val error = withContext(Dispatchers.IO) { showInFileManager(file) }
+            val error = withContext(Dispatchers.IO) { Platform.showInFileManager(file) }
             error?.let { it ->
                 status = "Cannot show ${file.path}: $it"
                 Logger.warn { "Cannot show ${file.path}: $it" }
@@ -462,17 +465,12 @@ class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
 
     // ---- TODOs ----
 
-    /** True while the window of the TODOs and FIXMEs of the classes is open (see [TodoWindow]). */
-    var isTodoOpen: Boolean by mutableStateOf(false)
-
-    /** Incremented to bring the window of the TODOs to the front. */
-    var todoFrontRequests: Int by mutableStateOf(0)
-        private set
+    /** The window of the TODOs and FIXMEs of the classes (see [TodoWindow]). */
+    val todoTool: ToolWindowState = ToolWindowState()
 
     /** Open the window of the TODOs and FIXMEs, or bring it to the front. */
     fun openTodos() {
-        isTodoOpen = true
-        todoFrontRequests++
+        todoTool.open()
     }
 
     /**
@@ -813,24 +811,6 @@ private class RepositoryView(openTabs: List<Pair<String, String?>>, selectedTabI
     val selectedTabId: String? = selectedTabId
 
     val selectedItemId: String? = selectedItemId
-}
-
-/**
- * A question to the user: [message], to which [confirmLabel] does [action]; or, if there is one,
- * [alternativeLabel], which does [alternativeAction]; or cancel (or closing the dialog), which
- * does nothing.
- */
-class Confirmation(message: String, confirmLabel: String, action: () -> Unit, alternativeLabel: String? = null, alternativeAction: () -> Unit = {}) {
-
-    val message: String = message
-
-    val confirmLabel: String = confirmLabel
-
-    val action: () -> Unit = action
-
-    val alternativeLabel: String? = alternativeLabel
-
-    val alternativeAction: () -> Unit = alternativeAction
 }
 
 private const val OPEN_IN_FILE_SYSTEM: String = "Open in file system"

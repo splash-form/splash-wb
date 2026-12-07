@@ -26,6 +26,8 @@ includeBuild("../amm-tools")
 
 // the UI components of the workbenches (trees, tables, tabs, console, code editor, Markdown, ...)
 include(":workbenchUi")
+// the application elements shared by the windows (config files, window frames, tool windows, ...)
+include(":appUtils")
 // the BMM views (icons, class closure trees)
 include(":bmmUi")
 // the views of the terminology and units repositories

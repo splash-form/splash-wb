@@ -1,5 +1,15 @@
 package org.splashform.awbGui
 
+import org.splashform.appUtils.ToolWindow
+import org.splashform.appUtils.RunnableToolState
+import org.splashform.appUtils.ToolProgress
+import org.splashform.appUtils.ToolResult
+import org.splashform.appUtils.Note
+import org.splashform.appUtils.ProgressLine
+import org.splashform.appUtils.ResultLines
+import org.splashform.appUtils.SettingRow
+import org.splashform.appUtils.Platform
+import org.splashform.workbenchUi.ToggleChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,12 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
@@ -25,8 +32,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
-import androidx.compose.ui.window.rememberWindowState
-import java.awt.Desktop
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,15 +53,9 @@ import org.splashform.terminology.TerminologyEnv
  * one. Once converted, the library is opened again (its new
  * sources shredded) and compiled, if [isReopening].
  */
-class Adl14ToolState(state: LibraryState) {
+class Adl14ToolState(state: LibraryState) : RunnableToolState() {
 
     val state: LibraryState = state
-
-    var isOpen: Boolean by mutableStateOf(false)
-
-    /** Incremented to bring the window to the front. */
-    var frontRequests: Int by mutableIntStateOf(0)
-        private set
 
     // ---- Options ----
 
@@ -71,15 +70,6 @@ class Adl14ToolState(state: LibraryState) {
 
     // ---- Run ----
 
-    var progress: ToolProgress? by mutableStateOf(null)
-        private set
-
-    var result: ToolResult? by mutableStateOf(null)
-        private set
-
-    val isRunning: Boolean
-        get() = progress != null
-
     /** The converter of the library shown; null if none. */
     val converter: Adl14RepositoryConverter?
         get() = state.libraryInterface?.let { it -> Adl14RepositoryConverter(File(it.rootPath).absoluteFile, TerminologyEnv.availableAccess) }
@@ -91,11 +81,6 @@ class Adl14ToolState(state: LibraryState) {
     /** The directory of the logs of the conversions of the library shown; null if none shown. */
     val logsDir: File?
         get() = converter?.let { it -> File(it.repoDir, Adl14RepositoryConverter.LOGS_DIR) }
-
-    fun open() {
-        isOpen = true
-        frontRequests++
-    }
 
     /** Convert the library with the options set (with the compiler, so not at the same time as a compile), then open it again if [isReopening]. */
     fun run() {
@@ -172,45 +157,39 @@ class Adl14ToolState(state: LibraryState) {
  */
 @Composable
 fun Adl14ToolWindow(tool: Adl14ToolState, icon: Painter) {
-    if (!tool.isOpen)
-        return
-    Window(
-        onCloseRequest = { tool.isOpen = false },
-        title = "ADL 1.4 conversion - ${tool.state.libraryName ?: ""}",
-        icon = icon,
-        state = rememberWindowState(width = 900.dp, height = 600.dp)
+    ToolWindow(
+        tool,
+        "ADL 1.4 conversion - ${tool.state.libraryName ?: ""}",
+        icon,
+        900,
+        600
     ) {
-        LaunchedEffect(tool.frontRequests) { window.toFront() }
-        AwbTheme {
-            Surface(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LibraryLine(tool.state)
-                    HorizontalDivider()
-                    Text("ADL 1.4 conversion (${Adl14RepositoryConverter.SOURCE_DIR}/ to ${Adl14RepositoryConverter.TARGET_DIR}/)", fontWeight = FontWeight.SemiBold)
-                    SourceCounts(tool)
-                    SettingRow("Templates") {
-                        ToggleChip("Convert the .oet templates", tool.isConvertingTemplates) { tool.isConvertingTemplates = !tool.isConvertingTemplates }
-                        ToggleChip("Convert the .t.json templates", tool.isConvertingAdTemplates) { tool.isConvertingAdTemplates = !tool.isConvertingAdTemplates }
-                    }
-                    SettingRow("Afterwards") {
-                        ToggleChip("Open the library again, and compile it", tool.isReopening) { tool.isReopening = !tool.isReopening }
-                    }
-                    Note("The .${Adl14RepositoryConverter.TARGET_EXTENSION} files in ${Adl14RepositoryConverter.TARGET_DIR}/ are replaced by those converted")
-                    tool.logsDir?.let { it -> Note("The logs of the conversion (archetypes, .oet templates, .t.json templates) replace those of the last one, in ${it.path}") }
-                    HorizontalDivider()
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { tool.run() }, enabled = tool.isAvailable && !tool.isRunning) { Text("Convert") }
-                        // shown afresh after a run, which may make the folder
-                        tool.result.let { _ -> tool.logsDir }?.takeIf { it -> it.isDirectory && Desktop.isDesktopSupported() }?.let { dir ->
-                            OutlinedButton(onClick = { runCatching { Desktop.getDesktop().open(dir) } }) { Text("Open log folder") }
-                        }
-                        if (!tool.isAvailable)
-                            Note("No ${Adl14RepositoryConverter.SOURCE_DIR}/ directory in the library")
-                    }
-                    tool.progress?.let { it -> ProgressLine(it) }
-                    tool.result?.let { it -> ResultLines(it) }
-                }
+        Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LibraryLine(tool.state)
+            HorizontalDivider()
+            Text("ADL 1.4 conversion (${Adl14RepositoryConverter.SOURCE_DIR}/ to ${Adl14RepositoryConverter.TARGET_DIR}/)", fontWeight = FontWeight.SemiBold)
+            SourceCounts(tool)
+            SettingRow("Templates") {
+                ToggleChip("Convert the .oet templates", tool.isConvertingTemplates) { tool.isConvertingTemplates = !tool.isConvertingTemplates }
+                ToggleChip("Convert the .t.json templates", tool.isConvertingAdTemplates) { tool.isConvertingAdTemplates = !tool.isConvertingAdTemplates }
             }
+            SettingRow("Afterwards") {
+                ToggleChip("Open the library again, and compile it", tool.isReopening) { tool.isReopening = !tool.isReopening }
+            }
+            Note("The .${Adl14RepositoryConverter.TARGET_EXTENSION} files in ${Adl14RepositoryConverter.TARGET_DIR}/ are replaced by those converted")
+            tool.logsDir?.let { it -> Note("The logs of the conversion (archetypes, .oet templates, .t.json templates) replace those of the last one, in ${it.path}") }
+            HorizontalDivider()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(onClick = { tool.run() }, enabled = tool.isAvailable && !tool.isRunning) { Text("Convert") }
+                // shown afresh after a run, which may make the folder
+                tool.result.let { _ -> tool.logsDir }?.takeIf { it -> it.isDirectory }?.let { dir ->
+                    OutlinedButton(onClick = { Platform.showInFileManager(dir) }) { Text("Open log folder") }
+                }
+                if (!tool.isAvailable)
+                    Note("No ${Adl14RepositoryConverter.SOURCE_DIR}/ directory in the library")
+            }
+            tool.progress?.let { it -> ProgressLine(it) }
+            tool.result?.let { it -> ResultLines(it) }
         }
     }
 }

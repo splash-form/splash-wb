@@ -166,7 +166,19 @@ In the app module:
 * `ModelWindowState`, `LibraryWindowState`, `KnowledgeWindowState`: the domain states, on a common
   `WindowState` (console, status, confirmation, tool windows, tabs).
 
-## Phase 2: shared elements (refactoring, behaviour kept)
+## Phase 2: shared elements (refactoring, behaviour kept) (done, not yet committed)
+
+Done on branch `phase2-app-utils`: the module `appUtils` (see CLAUDE.md), and `CentredText`,
+`ToggleChip`, `subTabs`, `SubTabbedPane` moved to `workbenchUi`. Both workbenches use them; their
+duplicated config file handling, platform helpers, theme, status bar, dialogs, tool window frames
+and states, window frames and resource drop downs removed. Changes of behaviour, all small: every
+tool window comes to the front when opened again (the Export, Reports and Knowledge graph windows
+did not); the BMM workbench's reference model drop down has the archetype workbench's look (height,
+width, ellipsis); "Open folder" buttons go through `Platform.showInFileManager`. Tests: appUtils 2
+(new), workbenchUi 12, bmmUi 4, terminologyUi 4, bmmWorkbench 51, awbGui 29; both workbenches start
+and load their resources. Left for Phase 3, where they become app-level: File > Config... (`editConfig`,
+in both), the language selectors, the console behaviour, and the two state classes' window chrome.
+
 
 Create `appUtils`, and extract the shared elements above from `bmmWorkbench` and `awbGui` into
 it (the generic components, e.g. `ToggleChip`, `SubTabbedPane`, into `workbenchUi`), one group at

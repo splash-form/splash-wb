@@ -1,5 +1,6 @@
 package org.splashform.awbGui
 
+import org.splashform.appUtils.AppWindow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +19,6 @@ import org.splashform.archetypeLibrary.ArchetypeLibraries
 import org.splashform.archetypeLibrary.ArchetypeLibraryDefinition
 import org.splashform.archetypeLibrary.ArchetypeLibraryInterface
 import org.splashform.grammarUtils.Logger
-import org.splashform.workbenchUi.PlacedWindow
 import org.splashform.workbenchUi.WindowPlacement
 
 /**
@@ -70,13 +70,13 @@ class AwbApp(config: AwbConfig, bmmConfigFile: File, scope: CoroutineScope, onEx
      * current library of the config, if any, else on none.
      */
     fun openInitialWindows(initialLibrary: String?) {
-        val saved = config.windows.filter { it -> it.library in config.libraries }.distinctBy { it -> it.library }
-        saved.forEach { it -> openWindow(it.library, it.placement) }
+        val saved = config.windows.filter { it -> it.resource in config.libraries }.distinctBy { it -> it.resource }
+        saved.forEach { it -> openWindow(it.resource, it.placement) }
         val initialName = initialLibrary?.let { it -> if (it in config.libraries) it else config.nameOf(it) }
         if (initialLibrary != null && initialName == null)
             Logger.warn { "No archetype library $initialLibrary in the config file ${config.file.path}" }
         when {
-            initialName != null && saved.none { it -> it.library == initialName } -> openWindow(initialName)
+            initialName != null && saved.none { it -> it.resource == initialName } -> openWindow(initialName)
             windows.isEmpty() -> openWindow(config.currentLibrary)
         }
     }
@@ -216,11 +216,11 @@ class AwbApp(config: AwbConfig, bmmConfigFile: File, scope: CoroutineScope, onEx
 
 /**
  * A window of the [AwbApp]: its [state], placed and sized as [placement] if not null (see
- * [PlacedWindow]); it opens the library [initialLibrary] (a name of the config) once shown, if
+ * [AppWindow]); it opens the library [initialLibrary] (a name of the config) once shown, if
  * not null.
  */
 class AwbWindow(state: LibraryState, placement: WindowPlacement?, initialLibrary: String?) :
-    PlacedWindow(placement, DpSize(AwbConfig.DEFAULT_WIDTH.dp, AwbConfig.DEFAULT_HEIGHT.dp)) {
+    AppWindow(placement, DpSize(AwbConfig.DEFAULT_WIDTH.dp, AwbConfig.DEFAULT_HEIGHT.dp)) {
 
     val state: LibraryState = state
 
@@ -230,8 +230,8 @@ class AwbWindow(state: LibraryState, placement: WindowPlacement?, initialLibrary
     val libraryName: String?
         get() = state.libraryName ?: initialLibrary.takeIf { _ -> !state.hasOpened }
 
-    /** The config of this window: the library shown, and its placement; null if none shown. */
-    fun config(): WindowConfig? = libraryName?.let { it -> WindowConfig(it, placement()) }
+    override val resource: String?
+        get() = libraryName
 }
 
 /** The result of [AwbApp.addLibrary]: the library [Added], by its name in the config, or [Rejected], and why. */

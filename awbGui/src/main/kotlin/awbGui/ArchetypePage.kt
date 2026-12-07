@@ -1,9 +1,11 @@
 package org.splashform.awbGui
 
+import org.splashform.workbenchUi.SubTabbedPane
+import org.splashform.workbenchUi.subTabs
+import org.splashform.workbenchUi.CentredText
+import org.splashform.workbenchUi.ToggleChip
 import org.splashform.terminologyUi.KnowledgeResource
 import org.splashform.terminologyUi.KnowledgeState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +16,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -261,44 +260,6 @@ private fun ArchetypePage(state: LibraryState, payload: ArchetypeTabPayload) {
 }
 
 /**
- * The state of sub-tabs, with ids and titles [idsAndTitles], whose pages are drawn by the page of
- * the tab holding them (see [SubTabbedPane]); the first selected.
- */
-fun subTabs(idsAndTitles: List<Pair<String, String>>): TabsState =
-    TabsState().also { tabs ->
-        idsAndTitles.forEach { (id, title) -> tabs.open(Tab(id, title) {}) }
-        idsAndTitles.firstOrNull()?.let { (id, _) -> tabs.select(id) }
-    }
-
-/** The strip of sub-tabs [tabs], over the [page] of the one selected (by its id). */
-@Composable
-fun SubTabbedPane(tabs: TabsState, page: @Composable (String) -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            tabs.tabs.forEach { tab ->
-                ToggleChip(tab.title, tab.id == tabs.selectedId) { tabs.select(tab.id) }
-            }
-        }
-        HorizontalDivider()
-        tabs.selectedId?.let { it -> Box(Modifier.fillMaxSize()) { page(it) } }
-    }
-}
-
-/** A small button showing [text], highlighted if [isSelected]. */
-@Composable
-fun ToggleChip(text: String, isSelected: Boolean, onClick: () -> Unit) {
-    Text(
-        text,
-        Modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        style = MaterialTheme.typography.labelMedium
-    )
-}
-
-/**
  * The tool bar over the archetypes of the window of [state]: [search] (of the tree of the
  * library) at the left; the form (differential or flat) and language to show the archetypes in at
  * the right.
@@ -369,10 +330,3 @@ private fun compileSummary(archetype: ArchLibArchetype, revision: Int): String {
     }
 }
 
-/** [text] in the middle of the space given. */
-@Composable
-fun CentredText(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}

@@ -2,79 +2,57 @@
 
 package org.splashform.awbGui
 
+import org.splashform.appUtils.ResourceSelector
+import org.splashform.appUtils.ResourceChoice
+import org.splashform.appUtils.AppWindowFrame
+import org.splashform.appUtils.windowTitle
+import org.splashform.appUtils.StatusBar
+import org.splashform.appUtils.Platform
+import org.splashform.appUtils.AboutDialog
+import org.splashform.appUtils.MessageDialog
+import org.splashform.workbenchUi.CentredText
 import org.splashform.terminologyUi.KnowledgeKind
 import org.splashform.terminologyUi.KnowledgePane
-import androidx.compose.foundation.background
-import java.awt.Desktop
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.MenuBar
-import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import java.awt.event.WindowAdapter
-import java.awt.event.WindowEvent
 import java.io.File
 import org.splashform.archetypeLibrary.ArchLibTemplateOverlay
 import org.splashform.archetypeLibrary.ArchLibArchetype
 import org.splashform.workbenchUi.TreeItem
 import androidx.compose.foundation.ContextMenuItem
-import javax.swing.JFileChooser
 import kotlinx.coroutines.launch
 import org.splashform.bmmCompiler.BmmEnv
-import org.jetbrains.skia.Image as SkiaImage
 import org.splashform.grammarUtils.Logger
 import org.splashform.grammarUtils.LoggerConfig
 import org.splashform.workbenchUi.ConsoleFrame
 import org.splashform.workbenchUi.MiniTabs
 import org.splashform.workbenchUi.HorizontalSplitPane
-import org.splashform.workbenchUi.IconImage
-import org.splashform.workbenchUi.PlacedWindowEffects
 import org.splashform.workbenchUi.SearchField
 import org.splashform.workbenchUi.ToolButton
 import org.splashform.workbenchUi.TreeView
@@ -105,7 +83,7 @@ fun main(args: Array<String>) {
                 config.loadError?.let { error -> Logger.error { "Cannot read the config file ${config.file.path}: $error" } }
             }
         }
-        val icon = remember { appIcon() }
+        val icon = remember { Platform.appIcon() }
         app.windows.forEach { it -> key(it) { AwbWindowView(app, it, icon) } }
     }
 }
@@ -120,30 +98,23 @@ private fun optionValue(args: Array<String>, option: String): String? {
 @Composable
 private fun AwbWindowView(app: AwbApp, awbWindow: AwbWindow, icon: Painter) {
     val state = awbWindow.state
-    Window(
+    AppWindowFrame(
+        awbWindow,
+        windowTitle(WINDOW_TITLE, awbWindow.libraryName),
+        icon,
         onCloseRequest = { app.closeWindow(awbWindow) },
-        title = awbWindow.libraryName?.let { it -> "$WINDOW_TITLE - $it" } ?: WINDOW_TITLE,
-        icon = icon,
-        state = awbWindow.windowState
-    ) {
-        PlacedWindowEffects(awbWindow)
-        ReloadConfigOnFocus(app)
-        LaunchedEffect(Unit) {
+        onFocus = { app.reloadConfigIfChanged() },
+        onShown = {
             if (app.config.loadError != null)
                 state.isConsoleExpanded = true
             awbWindow.initialLibrary?.let { it -> state.openLibrary(it) }
-        }
-        AwbMenuBar(app, awbWindow)
-        AwbTheme {
-            WindowContent(app, state)
-        }
+        },
+        menuBar = { AwbMenuBar(app, awbWindow) }
+    ) {
+        WindowContent(app, state)
     }
     LibraryToolWindows(state, icon)
 }
-
-/** The icon of the application (the SPLASH logo), shown by the window manager. */
-private fun appIcon(): Painter =
-    BitmapPainter(SkiaImage.makeFromEncoded(AwbApp::class.java.getResourceAsStream(APP_ICON)!!.use { it -> it.readBytes() }).toComposeImageBitmap())
 
 // ---- Menus ----
 
@@ -219,7 +190,7 @@ private fun openLibrary(app: AwbApp, state: LibraryState, name: String) {
  */
 private fun addLibrary(app: AwbApp, state: LibraryState) {
     val start = state.libraryInterface?.rootPath?.let { it -> File(it).parent } ?: System.getProperty("user.home")
-    val path = chooseDirectory(start, "Add archetype library") ?: return
+    val path = Platform.chooseDirectory(start, "Add archetype library") ?: return
     when (val result = app.addLibrary(path)) {
         is LibraryAddition.Added -> openLibrary(app, state, result.name)
         is LibraryAddition.Rejected -> {
@@ -240,38 +211,12 @@ private fun editConfig(app: AwbApp, state: LibraryState) {
     if (!file.isFile)
         app.saveConfig()
     Thread {
-        openInEditor(file)?.let { it ->
+        Platform.openInEditor(file)?.let { it ->
             state.status = "Cannot open ${file.path}: $it"
             Logger.warn { "Cannot open ${file.path}: $it" }
         }
     }.apply { isDaemon = true }.start()
 }
-
-/**
- * Open [file] in the editor of the platform (or failing that, the application it is opened with,
- * or `xdg-open`, e.g. on Linux desktops not supported by AWT). Returns why it could not be; null
- * if it was.
- */
-private fun openInEditor(file: File): String? {
-    val desktop = if (Desktop.isDesktopSupported()) Desktop.getDesktop() else null
-    val attempts: List<() -> Unit> = listOfNotNull(
-        desktop?.takeIf { it -> it.isSupported(Desktop.Action.EDIT) }?.let { it -> { it.edit(file) } },
-        desktop?.takeIf { it -> it.isSupported(Desktop.Action.OPEN) }?.let { it -> { it.open(file) } },
-        { ProcessBuilder(XDG_OPEN, file.absolutePath).start().let { _ -> } }
-    )
-    var error: String? = null
-    for (attempt in attempts) {
-        error = try {
-            attempt()
-            return null
-        } catch (e: Exception) {
-            e.message ?: e.toString()
-        }
-    }
-    return error
-}
-
-private const val XDG_OPEN: String = "xdg-open"
 
 /**
  * The context menu of the node [item] of the tree of the library of [state]: of an archetype or
@@ -291,7 +236,7 @@ private fun libraryTreeContextMenu(state: LibraryState, item: TreeItem): List<Co
     return listOfNotNull(
         shreddedDir?.let { dir ->
             ContextMenuItem("Open in file system") {
-                state.status = openFolder(dir)?.let { it -> "${dir.path} not opened: $it" } ?: "Opened ${dir.path}"
+                state.status = Platform.showInFileManager(dir)?.let { it -> "${dir.path} not opened: $it" } ?: "Opened ${dir.path}"
             }
         },
         adl2File?.let { file -> ContextMenuItem("Open ADL2 file") { state.status = openFile(file) } },
@@ -308,79 +253,7 @@ private fun originalFileKind(file: File): String =
     }
 
 /** Open [file] in the editor of the platform; the status to show. */
-private fun openFile(file: File): String = openInEditor(file)?.let { it -> "${file.path} not opened: $it" } ?: "Opened ${file.path}"
-
-/** Open the folder [dir] in the file manager of the platform (or failing that, by `xdg-open`). Returns why it could not be; null if it was. */
-private fun openFolder(dir: File): String? {
-    val desktop = if (Desktop.isDesktopSupported()) Desktop.getDesktop() else null
-    val attempts: List<() -> Unit> = listOfNotNull(
-        desktop?.takeIf { it -> it.isSupported(Desktop.Action.OPEN) }?.let { it -> { it.open(dir.absoluteFile) } },
-        { ProcessBuilder(XDG_OPEN, dir.absolutePath).start().let { _ -> } }
-    )
-    var error: String? = null
-    for (attempt in attempts) {
-        error = try {
-            attempt()
-            return null
-        } catch (e: Exception) {
-            e.message ?: e.toString()
-        }
-    }
-    return error
-}
-
-
-/** Directory chosen by the user in a dialog titled [title], starting in [startPath]; null if cancelled. */
-private fun chooseDirectory(startPath: String?, title: String): String? {
-    val chooser = JFileChooser(startPath?.takeIf { it -> it.isNotBlank() }).apply {
-        dialogTitle = title
-        fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
-    }
-    return when (chooser.showOpenDialog(null)) {
-        JFileChooser.APPROVE_OPTION -> chooser.selectedFile.absolutePath
-        else -> null
-    }
-}
-
-/** Why the library chosen could not be added (see [addLibrary]), if any, until dismissed. */
-@Composable
-private fun LibraryAdditionErrorDialog(state: LibraryState) {
-    val error = state.libraryAdditionError ?: return
-    AlertDialog(
-        onDismissRequest = { state.libraryAdditionError = null },
-        confirmButton = { TextButton(onClick = { state.libraryAdditionError = null }) { Text("OK") } },
-        title = { Text("Cannot add the library") },
-        text = { Text(error) }
-    )
-}
-
-/** The About dialog (Help > About), while shown. */
-@Composable
-private fun AboutDialog(state: LibraryState) {
-    if (!state.isAboutShown) return
-    val logo = remember { appIcon() }
-    AlertDialog(
-        onDismissRequest = { state.isAboutShown = false },
-        confirmButton = { TextButton(onClick = { state.isAboutShown = false }) { Text("OK") } },
-        icon = { Image(logo, contentDescription = "SPLASH logo", modifier = Modifier.size(ABOUT_LOGO_SIZE.dp)) },
-        title = { Text(ABOUT_TITLE) },
-        text = { Text(ABOUT_TEXT) }
-    )
-}
-
-/** Read the config file of [app] again whenever the window is focused, if it was changed meanwhile. */
-@Composable
-private fun FrameWindowScope.ReloadConfigOnFocus(app: AwbApp) {
-    DisposableEffect(window) {
-        val listener = object : WindowAdapter() {
-            override fun windowGainedFocus(e: WindowEvent?) {
-                app.reloadConfigIfChanged()
-            }
-        }
-        window.addWindowFocusListener(listener)
-        onDispose { window.removeWindowFocusListener(listener) }
-    }
-}
+private fun openFile(file: File): String = Platform.openInEditor(file)?.let { it -> "${file.path} not opened: $it" } ?: "Opened ${file.path}"
 
 // ---- Content ----
 
@@ -412,10 +285,11 @@ private fun WindowContent(app: AwbApp, state: LibraryState) {
                 )
             }
             HorizontalDivider()
-            StatusBar(state)
+            StatusBar(state.status, state.isLoading)
         }
-        LibraryAdditionErrorDialog(state)
-        AboutDialog(state)
+        state.libraryAdditionError?.let { it -> MessageDialog("Cannot add the library", it) { state.libraryAdditionError = null } }
+        if (state.isAboutShown)
+            AboutDialog { state.isAboutShown = false }
     }
 }
 
@@ -487,60 +361,10 @@ private fun TreeSearch(state: LibraryState, search: LibraryTreeSearch, modifier:
  */
 @Composable
 private fun LibrarySelector(app: AwbApp, state: LibraryState) {
-    var isExpanded by remember { mutableStateOf(false) }
-    val libraries = app.config.libraries
-    Box {
-        OutlinedButton(
-            onClick = { isExpanded = true },
-            enabled = libraries.isNotEmpty() && !state.isLoading,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-            modifier = Modifier.height(SELECTOR_HEIGHT.dp).widthIn(max = SELECTOR_MAX_WIDTH.dp)
-        ) {
-            Text(
-                "${state.libraryName ?: "Library"} $DROP_DOWN_ARROW",
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-        DropdownMenu(
-            expanded = isExpanded,
-            onDismissRequest = { isExpanded = false },
-            modifier = Modifier.widthIn(min = SELECTOR_MENU_MIN_WIDTH.dp, max = SELECTOR_MENU_MAX_WIDTH.dp)
-        ) {
-            libraries.forEach { (name, path) ->
-                val other = app.windowShowing(name, except = state)
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(if (other != null) "$name (shown in another window)" else name, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                path,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    },
-                    leadingIcon = {
-                        Text(
-                            when {
-                                name == state.libraryName -> CHECK_MARK
-                                other != null -> OTHER_WINDOW_MARK
-                                else -> ""
-                            },
-                            Modifier.width(12.dp)
-                        )
-                    },
-                    onClick = {
-                        isExpanded = false
-                        if (name != state.libraryName)
-                            openLibrary(app, state, name)
-                    }
-                )
-            }
-        }
+    val choices = app.config.libraries.map { (name, path) -> ResourceChoice(name, path, name == state.libraryName, app.windowShowing(name, except = state) != null) }
+    ResourceSelector(choices, "Library", enabled = !state.isLoading) { choice ->
+        if (!choice.isShown)
+            openLibrary(app, state, choice.name)
     }
 }
 
@@ -612,35 +436,12 @@ private fun LibraryChoice(app: AwbApp, state: LibraryState, modifier: Modifier =
     }
 }
 
-@Composable
-private fun StatusBar(state: LibraryState) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (state.isLoading)
-            CircularProgressIndicator(Modifier.size(14.dp).padding(end = 4.dp), strokeWidth = 2.dp)
-        Text(state.status, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-@Composable
-fun AwbTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(), content = content)
-}
-
 private const val WINDOW_TITLE: String = "Archetype Workbench"
 
 /** The title and text of the About dialog, with the SPLASH logo of [ABOUT_LOGO_SIZE] dp. */
-private const val ABOUT_TITLE: String = "SPLASH Workbench"
-private const val ABOUT_TEXT: String = "A modelling tool for working with archetypes, templates, and terminology.\n\n(c) 2025- Ars Semantica, UK"
 private const val ABOUT_LOGO_SIZE: Int = 96
-private const val SELECTOR_HEIGHT: Int = 30
 private const val SEARCH_WIDTH: Int = 360
-private const val SELECTOR_MAX_WIDTH: Int = 360
-private const val SELECTOR_MENU_MIN_WIDTH: Int = 480
-private const val SELECTOR_MENU_MAX_WIDTH: Int = 640
-private const val DROP_DOWN_ARROW: String = "\u25BE"
-private const val CHECK_MARK: String = "\u2713"
-private const val OTHER_WINDOW_MARK: String = "\u2197"
-private const val APP_ICON: String = "/icons/app/splash-logo.png"
+
 private const val CFG_OPTION: String = "--cfg"
 private const val BMM_CFG_OPTION: String = "--bmm-cfg"
 private const val TREE_WIDTH: Int = 380

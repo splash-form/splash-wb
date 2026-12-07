@@ -22,7 +22,22 @@ back-end repos depends on this one, and none has Compose code.
 
 Modules:
 
-* `workbenchUi`: the UI components of the workbenches, not specific to BMM or archetypes;
+* `workbenchUi`: the UI components of the workbenches, not specific to BMM or archetypes
+  (also `CentredText`, `ToggleChip`, and the sub-tabs `subTabs`/`SubTabbedPane`);
+* `appUtils`: the application elements shared by the windows (Task22, Phase 2):
+  `JsonConfigFile` (the base of the config files: lenient JSON, `logging-level`, unknown members
+  kept, not overwritten if unreadable or changed by something else, atomic save) with
+  `WindowConfig` and the `windows` member (`windowConfigs`, `windowConfigsJson`); `AppWindow` (a
+  `PlacedWindow` showing a named resource, its `config()`) and `AppWindowFrame` (the frame of a
+  main window: title by `windowTitle`, icon, placement, `OnWindowFocus`, `onShown`, menu bar,
+  theme); `ToolWindowState` (open, brought to the front on reopening, `close` overridable),
+  `RunnableToolState` (`progress`, `result`), `ToolWindow`, and the parts of tool windows
+  (`SettingRow`, `Note`, `ProgressLine`, `ResultLines`); `ResourceSelector` (the drop down of the
+  libraries or reference models, marking those shown in other windows); `Platform` (`appIcon`,
+  `openInEditor`, `showInFileManager`, `chooseDirectory`, with the `xdg-open` and D-Bus fallbacks);
+  `WorkbenchTheme`, `StatusBar`, `Confirmation`/`ConfirmationDialog`, `MessageDialog`,
+  `AboutDialog`, `PRODUCT_NAME` ("SPLASH WorkBench"). The SPLASH logo is in its resources
+  (`icons/app/splash-logo.png`);
 * `bmmUi`: the BMM views shared by the workbenches (icons, class closure trees);
 * `terminologyUi`: the views of the terminology and units repositories;
 * `bmmWorkbench`: the BMM workbench;

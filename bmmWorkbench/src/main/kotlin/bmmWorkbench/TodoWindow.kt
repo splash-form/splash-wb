@@ -1,15 +1,10 @@
 package org.splashform.bmmWorkbench
 
-import androidx.compose.material3.Surface
+import org.splashform.appUtils.ToolWindow
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
-import androidx.compose.ui.window.rememberWindowState
 import org.splashform.bmmModel.metaModel.feature.BmmFeature
 import org.splashform.bmmModel.metaModel.metaClass.BmmClass
 import org.splashform.workbenchUi.TodoMark
@@ -51,29 +46,26 @@ fun todoSourceLine(text: String, declarationLine: Int, mark: TodoMark): Int {
 
 /**
  * The window of the `TODO`s and `FIXME`s of the classes of the window [state], while
- * [WorkbenchState.isTodoOpen], on top of the other windows; shown afresh as the classes are
+ * [WorkbenchState.todoTool] is open, on top of the other windows; shown afresh as the classes are
  * compiled again (e.g. once a source edited is saved, or on File > Reload). A click on a location
  * opens the source of its class at its line.
  */
 @Composable
 fun TodoWindow(state: WorkbenchState, icon: Painter) {
-    if (!state.isTodoOpen)
-        return
-    Window(
-        onCloseRequest = { state.isTodoOpen = false },
-        title = "TODO/FIXME - ${state.referenceModelTag ?: state.repositoryPath ?: ""}",
-        icon = icon,
-        state = rememberWindowState(width = 1000.dp, height = 600.dp),
-        // above the window of the library (or repository), brought to the front on a click on a location
+    ToolWindow(
+        state.todoTool,
+        "TODO/FIXME - ${state.referenceModelTag ?: state.repositoryPath ?: ""}",
+        icon,
+        TODO_WINDOW_WIDTH,
+        TODO_WINDOW_HEIGHT,
+        // above the window of the repository, brought to the front on a click on a location
         alwaysOnTop = true
     ) {
-        LaunchedEffect(state.todoFrontRequests) { window.toFront() }
         val classes = state.classes
         val rows = remember(classes) { bmmTodoRows(classes) }
-        WorkbenchTheme {
-            Surface(Modifier.fillMaxSize()) {
-                TodoTable(rows, { it -> state.openTodo(it) }, "No TODO or FIXME in the documentation of the classes")
-            }
-        }
+        TodoTable(rows, { it -> state.openTodo(it) }, "No TODO or FIXME in the documentation of the classes")
     }
 }
+
+private const val TODO_WINDOW_WIDTH: Int = 1000
+private const val TODO_WINDOW_HEIGHT: Int = 600

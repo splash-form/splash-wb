@@ -4,7 +4,7 @@ import org.splashform.archetypeReporting.ReportOutput
 import org.splashform.awbGui.AwbConfig
 import org.splashform.awbGui.ExportCoding
 import org.splashform.awbGui.OutputSettings
-import org.splashform.awbGui.WindowConfig
+import org.splashform.appUtils.WindowConfig
 import org.splashform.workbenchUi.WindowPlacement
 import java.io.File
 import java.nio.file.Files

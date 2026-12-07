@@ -1,7 +1,8 @@
 package org.splashform.bmmWorkbench
 
+import org.splashform.appUtils.ToolWindowState
+import org.splashform.appUtils.Confirmation
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +23,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * output of the jobs run. Jobs run in [scope] (that of the application), so that closing the
  * window does not stop them.
  */
-class PublishState(app: WorkbenchApp, scope: CoroutineScope) {
+class PublishState(app: WorkbenchApp, scope: CoroutineScope) : ToolWindowState() {
 
     val app: WorkbenchApp = app
 
@@ -30,13 +31,6 @@ class PublishState(app: WorkbenchApp, scope: CoroutineScope) {
 
     private val config: WorkbenchConfig
         get() = app.config
-
-    var isOpen: Boolean by mutableStateOf(false)
-        private set
-
-    /** Incremented to ask the window to come to the front. */
-    var frontRequests: Int by mutableIntStateOf(0)
-        private set
 
     val console: ConsoleLog = ConsoleLog()
 
@@ -86,14 +80,9 @@ class PublishState(app: WorkbenchApp, scope: CoroutineScope) {
 
     // ---- Window ----
 
-    fun open() {
-        isOpen = true
-        frontRequests++
-    }
-
     /** Close the window; if the [draft] is modified, only once the user has confirmed. */
-    fun close() {
-        confirmDiscardingDraft("Close") { isOpen = false }
+    override fun close() {
+        confirmDiscardingDraft("Close") { closeNow() }
     }
 
     // ---- Selection ----

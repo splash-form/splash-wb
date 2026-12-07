@@ -1,5 +1,11 @@
 package org.splashform.bmmWorkbench
 
+import org.splashform.appUtils.DROP_DOWN_ARROW
+import org.splashform.appUtils.OnWindowFocus
+import org.splashform.appUtils.ToolWindow
+import org.splashform.appUtils.Platform
+import org.splashform.appUtils.ConfirmationDialog
+import org.splashform.workbenchUi.CentredText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,8 +57,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.MenuBar
-import androidx.compose.ui.window.Window
-import androidx.compose.ui.window.rememberWindowState
 import kotlinx.serialization.json.JsonPrimitive
 import org.splashform.workbenchUi.ConsolePane
 import org.splashform.workbenchUi.HorizontalSplitPane
@@ -68,22 +72,20 @@ import org.splashform.workbenchUi.toolIcons
  */
 @Composable
 fun PublishWindow(state: PublishState, icon: Painter) {
-    if (!state.isOpen)
-        return
-    Window(
-        onCloseRequest = { state.close() },
-        title = PUBLISH_WINDOW_TITLE,
-        icon = icon,
-        state = rememberWindowState(width = 1000.dp, height = 700.dp)
-    ) {
-        LaunchedEffect(state.frontRequests) { window.toFront() }
-        ReloadConfigOnFocus(state.app)
-        PublishMenuBar(state)
-        WorkbenchTheme {
-            PublishContent(state)
-            state.confirmation?.let { it -> ConfirmationDialog(it, onAnswer = { answer -> state.answerConfirmation(answer) }) }
-            state.namingKind?.let { it -> JobNameDialog(state, it) }
+    ToolWindow(
+        state,
+        PUBLISH_WINDOW_TITLE,
+        icon,
+        PUBLISH_WINDOW_WIDTH,
+        PUBLISH_WINDOW_HEIGHT,
+        menuBar = {
+            OnWindowFocus { state.app.reloadConfigIfChanged() }
+            PublishMenuBar(state)
         }
+    ) {
+        PublishContent(state)
+        state.confirmation?.let { it -> ConfirmationDialog(it, onAnswer = { answer -> state.answerConfirmation(answer) }) }
+        state.namingKind?.let { it -> JobNameDialog(state, it) }
     }
 }
 
@@ -220,7 +222,7 @@ private fun ParameterControl(state: PublishState, parameter: JobParameter) {
                     textStyle = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = { chooseDirectory(value, parameter.label)?.let { it -> state.edit(parameter, JsonPrimitive(it)) } }) {
+                TextButton(onClick = { Platform.chooseDirectory(value, parameter.label)?.let { it -> state.edit(parameter, JsonPrimitive(it)) } }) {
                     Text("Browse...")
                 }
             }
@@ -302,3 +304,5 @@ private const val CHOICE_LABEL_WIDTH: Int = 200
 private const val NO_VALUE: String = "(none)"
 private const val JOB_KIND_ICON: String = "settings"
 private const val JOB_ICON: String = "document"
+private const val PUBLISH_WINDOW_WIDTH: Int = 1000
+private const val PUBLISH_WINDOW_HEIGHT: Int = 700

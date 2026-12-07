@@ -1,31 +1,34 @@
 package org.splashform.awbGui
 
+import org.splashform.appUtils.ToolWindow
+import org.splashform.appUtils.RunnableToolState
+import org.splashform.appUtils.ToolProgress
+import org.splashform.appUtils.ToolResult
+import org.splashform.appUtils.Note
+import org.splashform.appUtils.ProgressLine
+import org.splashform.appUtils.ResultLines
+import org.splashform.appUtils.SettingRow
+import org.splashform.workbenchUi.ToggleChip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,12 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Window
-import androidx.compose.ui.window.WindowPosition
-import androidx.compose.ui.window.rememberWindowState
-import java.awt.Desktop
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -65,28 +63,17 @@ enum class LibraryTool(val title: String, val action: String, val dirName: Strin
     KNOWLEDGE_GRAPH("Knowledge graph", "Generate", ArchetypeLibraryInterface.KG_DIR)
 }
 
-/** The progress of a run of a tool: [step] (e.g. "Exporting"), [done] archetypes of [total] (0 if not known yet). */
-data class ToolProgress(val step: String, val done: Int, val total: Int)
-
-/**
- * The result of a run of a tool: its [lines] of summary, the [directory] written (to open it), and
- * whether it [failed].
- */
-data class ToolResult(val lines: List<String>, val directory: File?, val failed: Boolean = false)
-
 /**
  * The state of the window of the [tool] of the library of the window [state]: open or not, and
  * its run (in the application's scope, so that closing the window does not stop it; with the
  * compiler, so not at the same time as a compile). Its settings are the [OutputSettings] of the
  * config, the same for all libraries ([settings]), saved in the config file on each run.
  */
-class LibraryToolState(state: LibraryState, tool: LibraryTool) {
+class LibraryToolState(state: LibraryState, tool: LibraryTool) : RunnableToolState() {
 
     val state: LibraryState = state
 
     val tool: LibraryTool = tool
-
-    var isOpen: Boolean by mutableStateOf(false)
 
     // ---- Settings ----
 
@@ -109,21 +96,8 @@ class LibraryToolState(state: LibraryState, tool: LibraryTool) {
 
     // ---- Run ----
 
-    var progress: ToolProgress? by mutableStateOf(null)
-        private set
-
-    var result: ToolResult? by mutableStateOf(null)
-        private set
-
-    val isRunning: Boolean
-        get() = progress != null
-
     @Volatile
     private var isCancelled: Boolean = false
-
-    fun open() {
-        isOpen = true
-    }
 
     /** Stop the run under way (once the archetype being processed is done). */
     fun cancel() {
@@ -298,31 +272,21 @@ fun LibraryToolWindows(state: LibraryState, icon: Painter) {
 /** The window of [tool]: its settings, a button to run it (or stop it), its progress, and its result. */
 @Composable
 private fun LibraryToolWindow(tool: LibraryToolState, icon: Painter) {
-    val windowState = rememberWindowState(position = WindowPosition.PlatformDefault, size = DpSize(TOOL_WINDOW_WIDTH.dp, TOOL_WINDOW_HEIGHT.dp))
-    Window(
-        onCloseRequest = { tool.isOpen = false },
-        title = "${tool.tool.title} - ${tool.state.libraryName ?: ""}",
-        icon = icon,
-        state = windowState
-    ) {
-        AwbTheme {
-            Surface(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LibraryLine(tool.state)
-                    HorizontalDivider()
-                    Text("${tool.tool.title} (${tool.tool.dirName}/)", fontWeight = FontWeight.SemiBold)
-                    when (tool.tool) {
-                        LibraryTool.EXPORT -> ExportSettings(tool)
-                        LibraryTool.REPORTS -> ReportSettings(tool)
-                        LibraryTool.KNOWLEDGE_GRAPH -> KnowledgeGraphSettings(tool)
-                    }
-                    Note("Under the library root; the files of the outputs ticked are written afresh, the other files are kept")
-                    HorizontalDivider()
-                    RunControls(tool)
-                    tool.progress?.let { it -> ProgressLine(it) }
-                    tool.result?.let { it -> ResultLines(it) }
-                }
+    ToolWindow(tool, "${tool.tool.title} - ${tool.state.libraryName ?: ""}", icon, TOOL_WINDOW_WIDTH, TOOL_WINDOW_HEIGHT) {
+        Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LibraryLine(tool.state)
+            HorizontalDivider()
+            Text("${tool.tool.title} (${tool.tool.dirName}/)", fontWeight = FontWeight.SemiBold)
+            when (tool.tool) {
+                LibraryTool.EXPORT -> ExportSettings(tool)
+                LibraryTool.REPORTS -> ReportSettings(tool)
+                LibraryTool.KNOWLEDGE_GRAPH -> KnowledgeGraphSettings(tool)
             }
+            Note("Under the library root; the files of the outputs ticked are written afresh, the other files are kept")
+            HorizontalDivider()
+            RunControls(tool)
+            tool.progress?.let { it -> ProgressLine(it) }
+            tool.result?.let { it -> ResultLines(it) }
         }
     }
 }
@@ -439,11 +403,6 @@ private fun RowScope.GridCell(column: GridColumn, content: @Composable () -> Uni
     Column(modifier) { content() }
 }
 
-@Composable
-internal fun Note(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
 /** The button to run [tool] (or stop it, while running), if some output is chosen. */
 @Composable
 private fun RunControls(tool: LibraryToolState) {
@@ -460,37 +419,6 @@ private fun RunControls(tool: LibraryToolState) {
     }
 }
 
-@Composable
-internal fun ProgressLine(progress: ToolProgress) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            if (progress.total > 0) "${progress.step}: ${progress.done} / ${progress.total}" else "${progress.step}...",
-            style = MaterialTheme.typography.bodySmall
-        )
-        when {
-            progress.total > 0 -> LinearProgressIndicator(progress = { progress.done.toFloat() / progress.total }, modifier = Modifier.fillMaxWidth())
-            else -> LinearProgressIndicator(Modifier.fillMaxWidth())
-        }
-    }
-}
-
-@Composable
-internal fun ResultLines(result: ToolResult) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SelectionContainer {
-            Column {
-                result.lines.forEach { it ->
-                    Text(it, color = if (result.failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        }
-        result.directory?.takeIf { it -> it.isDirectory && Desktop.isDesktopSupported() }?.let { directory ->
-            Spacer(Modifier.height(4.dp))
-            OutlinedButton(onClick = { runCatching { Desktop.getDesktop().open(directory) } }) { Text("Open folder") }
-        }
-    }
-}
-
 /** A setting of [label] whose value is one of [values], each shown by [title], [selected] highlighted. */
 @Composable
 private fun <T> Choices(label: String, values: List<T>, selected: T, title: (T) -> String, onChoose: (T) -> Unit) {
@@ -499,17 +427,8 @@ private fun <T> Choices(label: String, values: List<T>, selected: T, title: (T) 
     }
 }
 
-@Composable
-internal fun SettingRow(label: String, content: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, Modifier.width(SETTING_LABEL_WIDTH.dp), style = MaterialTheme.typography.bodyMedium)
-        content()
-    }
-}
-
 private const val TOOL_WINDOW_WIDTH: Int = 1040
 private const val TOOL_WINDOW_HEIGHT: Int = 640
-private const val SETTING_LABEL_WIDTH: Int = 120
 private const val LANGUAGES_FIELD_WIDTH: Int = 360
 private const val CHECKBOX_SIZE: Int = 28
 private const val GRID_SPACING: Int = 12

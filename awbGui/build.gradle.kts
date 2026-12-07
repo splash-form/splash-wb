@@ -23,6 +23,8 @@ dependencies {
     implementation(compose.material3)
     // the generic UI components of the workbenches
     implementation(project(":workbenchUi"))
+    // the application elements shared by the windows
+    implementation(project(":appUtils"))
     // the BMM icons and closure trees, for the RM over the definition of archetypes
     implementation(project(":bmmUi"))
     // terminologyUi: the views of the terminologies and units, shared with the BMM workbench
@@ -53,7 +55,7 @@ compose.desktop {
             packageVersion = "1.0.0"
             linux {
                 // the SPLASH logo (splash-media images-src/logo/splash-logo4.png), squared on its own background
-                iconFile.set(project.file("src/main/resources/icons/app/splash-logo.png"))
+                iconFile.set(rootProject.file("appUtils/src/main/resources/icons/app/splash-logo.png"))
             }
         }
     }

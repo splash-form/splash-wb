@@ -1,18 +1,14 @@
 package org.splashform.awbGui
 
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
+import org.splashform.appUtils.ToolWindow
+import org.splashform.appUtils.ToolWindowState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
-import androidx.compose.ui.window.rememberWindowState
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -81,15 +77,9 @@ fun libraryArtefacts(library: ArchetypeLibrary?): List<ArchLibArchetype> {
  * (checked every [POLL_MILLIS] while the window is open, e.g. once compiled after its source was
  * edited), or the library is compiled.
  */
-class TodoToolState(state: LibraryState) {
+class TodoToolState(state: LibraryState) : ToolWindowState() {
 
     val state: LibraryState = state
-
-    var isOpen: Boolean by mutableStateOf(false)
-
-    /** Incremented to bring the window to the front. */
-    var frontRequests: Int by mutableIntStateOf(0)
-        private set
 
     var rows: List<TodoRow<AwbTodoTarget>> by mutableStateOf(emptyList())
         private set
@@ -100,11 +90,6 @@ class TodoToolState(state: LibraryState) {
 
     /** The rows of each artefact scanned, by its qualified name, with the times its files were last changed when scanned. */
     private val scanned: MutableMap<String, Pair<Map<String, Long>, List<TodoRow<AwbTodoTarget>>>> = mutableMapOf()
-
-    fun open() {
-        isOpen = true
-        frontRequests++
-    }
 
     /**
      * Scan the artefacts of the library again while the window is open, those whose files have
@@ -178,26 +163,21 @@ data class SourceGoTo(val qualifiedName: String, val line: Int)
 /** The window of the TODOs and FIXMEs of [tool], while it is open, on top of the other windows. A click on a location opens it in the page of its artefact. */
 @Composable
 fun TodoToolWindow(tool: TodoToolState, icon: Painter) {
-    if (!tool.isOpen)
-        return
-    Window(
-        onCloseRequest = { tool.isOpen = false },
-        title = "TODO/FIXME - ${tool.state.libraryName ?: ""}",
-        icon = icon,
-        state = rememberWindowState(width = 1100.dp, height = 600.dp),
-        // above the window of the library (or repository), brought to the front on a click on a location
-        alwaysOnTop = true
-    ) {
-        LaunchedEffect(tool.frontRequests) { window.toFront() }
-        LaunchedEffect(Unit) { tool.keepScanning() }
-        AwbTheme {
-            Surface(Modifier.fillMaxSize()) {
-                TodoTable(
-                    tool.rows,
-                    { it -> tool.openRow(it) },
-                    if (tool.isScanned) "No TODO or FIXME in the texts or definitions of the artefacts" else "Scanning the artefacts..."
-                )
-            }
+    ToolWindow(
+        tool,
+        "TODO/FIXME - ${tool.state.libraryName ?: ""}",
+        icon,
+        1100,
+        600,
+        alwaysOnTop = true,
+        menuBar = {
+            LaunchedEffect(Unit) { tool.keepScanning() }
         }
+    ) {
+        TodoTable(
+            tool.rows,
+            { it -> tool.openRow(it) },
+            if (tool.isScanned) "No TODO or FIXME in the texts or definitions of the artefacts" else "Scanning the artefacts..."
+        )
     }
 }

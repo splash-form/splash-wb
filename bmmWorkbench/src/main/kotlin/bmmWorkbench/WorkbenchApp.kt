@@ -1,5 +1,7 @@
 package org.splashform.bmmWorkbench
 
+import org.splashform.appUtils.AppWindow
+import org.splashform.appUtils.Confirmation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +18,6 @@ import kotlinx.coroutines.withContext
 import org.splashform.bmmCompiler.BmmEnv
 import org.splashform.bmmRepository.BmmRepository
 import org.splashform.grammarUtils.Logger
-import org.splashform.workbenchUi.PlacedWindow
 import org.splashform.workbenchUi.WindowPlacement
 
 /**
@@ -66,8 +67,8 @@ class WorkbenchApp(config: WorkbenchConfig, scope: CoroutineScope, onExit: () ->
      * none.
      */
     fun openInitialWindows(initialPath: String?) {
-        config.windows.filter { it -> it.referenceModel in config.referenceModels }.distinctBy { it -> it.referenceModel }
-            .forEach { it -> openWindow(config.referenceModels[it.referenceModel], it) }
+        config.windows.filter { it -> it.resource in config.referenceModels }.distinctBy { it -> it.resource }
+            .forEach { it -> openWindow(config.referenceModels[it.resource], it.placement) }
         if (windows.isEmpty())
             openWindow(initialPath?.let { it -> File(it).canonicalPath } ?: initialRepositoryPath)
     }
@@ -76,8 +77,8 @@ class WorkbenchApp(config: WorkbenchConfig, scope: CoroutineScope, onExit: () ->
      * Open a window, loading the repository at [path] once shown, if not null; placed and sized as
      * [placement] if not null, else where the platform puts new windows.
      */
-    fun openWindow(path: String?, placement: WindowConfig? = null): WorkbenchWindow {
-        val window = WorkbenchWindow(WorkbenchState(this), placement?.let { it -> WindowPlacement(it.x, it.y, it.width, it.height) }, path)
+    fun openWindow(path: String?, placement: WindowPlacement? = null): WorkbenchWindow {
+        val window = WorkbenchWindow(WorkbenchState(this), placement, path)
         windows.add(window)
         return window
     }
@@ -235,22 +236,16 @@ class WorkbenchApp(config: WorkbenchConfig, scope: CoroutineScope, onExit: () ->
 
 /**
  * A window of the [WorkbenchApp]: its [state], placed and sized as [placement] if not null (see
- * [PlacedWindow]); it loads the repository at [initialPath] once shown, if not null.
+ * [AppWindow]); it loads the repository at [initialPath] once shown, if not null.
  */
 class WorkbenchWindow(state: WorkbenchState, placement: WindowPlacement?, initialPath: String?) :
-    PlacedWindow(placement, DpSize(WorkbenchApp.DEFAULT_WIDTH.dp, WorkbenchApp.DEFAULT_HEIGHT.dp)) {
+    AppWindow(placement, DpSize(WorkbenchApp.DEFAULT_WIDTH.dp, WorkbenchApp.DEFAULT_HEIGHT.dp)) {
 
     val state: WorkbenchState = state
 
     val initialPath: String? = initialPath
 
-    /**
-     * The config of this window: the reference model shown, the place of the window, and the size
-     * of its content; null if none shown.
-     */
-    fun config(): WindowConfig? {
-        val tag = state.referenceModelTag ?: return null
-        val placement = placement()
-        return WindowConfig(tag, placement.x, placement.y, placement.width, placement.height)
-    }
+    /** The tag of the reference model shown; null if none. */
+    override val resource: String?
+        get() = state.referenceModelTag
 }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.TooltipPlacement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -256,3 +257,29 @@ fun MiniTabs(titles: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, 
 }
 
 private const val MINI_TAB_INDICATOR_HEIGHT: Int = 2
+
+// ---- Sub-tabs ----
+
+/**
+ * The state of sub-tabs, with ids and titles [idsAndTitles], whose pages are drawn by the page of
+ * the tab holding them (see [SubTabbedPane]); the first selected.
+ */
+fun subTabs(idsAndTitles: List<Pair<String, String>>): TabsState =
+    TabsState().also { tabs ->
+        idsAndTitles.forEach { (id, title) -> tabs.open(Tab(id, title) {}) }
+        idsAndTitles.firstOrNull()?.let { (id, _) -> tabs.select(id) }
+    }
+
+/** The strip of sub-tabs [tabs] (as [ToggleChip]s), over the [page] of the one selected (by its id). */
+@Composable
+fun SubTabbedPane(tabs: TabsState, page: @Composable (String) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            tabs.tabs.forEach { tab ->
+                ToggleChip(tab.title, tab.id == tabs.selectedId) { tabs.select(tab.id) }
+            }
+        }
+        HorizontalDivider()
+        tabs.selectedId?.let { it -> Box(Modifier.fillMaxSize()) { page(it) } }
+    }
+}
