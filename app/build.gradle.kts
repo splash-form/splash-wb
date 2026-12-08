@@ -2,7 +2,8 @@ import org.gradle.internal.extensions.core.extra
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 // The SPLASH WorkBench (Splash-WB): the one desktop application of the SPLASH tools, with its
-// kinds of windows (Model: bmmWorkbench, Library: awbGui), the Home window, and the shared menus.
+// kinds of windows (Model: bmmWorkbench, Library: awbGui), the Home and Knowledge Resources
+// (terminologyUi) windows, and the shared menus.
 plugins {
     kotlin("jvm")
     id("convention.build-convention")
@@ -23,6 +24,7 @@ dependencies {
     implementation(project(":appUtils"))
     implementation(project(":bmmWorkbench"))
     implementation(project(":awbGui"))
+    implementation(project(":terminologyUi"))
 
     implementation("org.splashform:bmmParser:$bmmToolsVersion")
     implementation("org.splashform:grammarUtils:$grammarToolsVersion")

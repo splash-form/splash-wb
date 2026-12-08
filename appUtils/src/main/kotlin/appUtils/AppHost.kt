@@ -47,6 +47,13 @@ interface AppHost {
      */
     fun requestExit()
 
+    /**
+     * The action showing the resource of the terminologies (a value set, else a code set) [id]
+     * of [issuer] (e.g. of a value constraint of a BMM type, `«openehr.setting»`) in the Knowledge
+     * Resources window; null if there is none.
+     */
+    fun knowledgeLink(issuer: String, id: String): (() -> Unit)?
+
     /** The items of the File menu of every main window, first: a new window of each kind, Home. */
     val newWindowItems: @Composable MenuScope.() -> Unit
 
@@ -100,6 +107,9 @@ class SingleKindHost(scope: CoroutineScope, onExit: () -> Unit) : AppHost {
             onExit()
         }
     }
+
+    /** No Knowledge Resources window. */
+    override fun knowledgeLink(issuer: String, id: String): (() -> Unit)? = null
 
     override val newWindowItems: @Composable MenuScope.() -> Unit = { Item("New window") { kind.openNewWindow() } }
 

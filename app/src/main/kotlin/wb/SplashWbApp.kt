@@ -17,15 +17,16 @@ import org.splashform.appUtils.WindowKind
 import org.splashform.awbGui.AwbApp
 import org.splashform.bmmWorkbench.WorkbenchApp
 import org.splashform.grammarUtils.Logger
+import org.splashform.terminologyUi.KnowledgeKind
 import org.splashform.workbenchUi.ConsoleLog
-import org.splashform.workbenchUi.WindowPlacement
 
 /**
  * The SPLASH WorkBench application: its [config], and its kinds of windows: the Model windows
  * ([models], the BMM repositories) and the Library windows ([libraries], the archetype libraries,
- * their reference models those of the config); and the [home] window. One [compilerLock] for the BMM and
- * archetype compilers, which share the reference models. Work that outlives the windows starting
- * it is done in [scope]; the application ends by [onExit].
+ * their reference models those of the config); and its single windows, [home] and [knowledge]
+ * (the Knowledge Resources: the terminologies and units, in the app's [language]). One
+ * [compilerLock] for the BMM and archetype compilers, which share the reference models. Work that
+ * outlives the windows starting it is done in [scope]; the application ends by [onExit].
  */
 class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> Unit) : AppHost {
 
@@ -43,12 +44,15 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
     /** The Library windows: archetype libraries. */
     val libraries: AwbApp = AwbApp(config.libraries, this)
 
-    /** The Home window: the reference models and libraries to open. */
-    val home: HomeWindow = HomeWindow(config.homePlacement)
-
-    /** True while the Home window is open. */
-    var isHomeOpen: Boolean by mutableStateOf(false)
+    /** The language of the texts shown (e.g. of the terminologies), kept in the config; null for the default (`en`). */
+    var language: String? by mutableStateOf(config.language)
         private set
+
+    /** The Home window: the reference models, libraries and knowledge resources to open. */
+    val home: SingleWindow<HomeWindow> = SingleWindow(HomeWindow(config.home), config.home)
+
+    /** The Knowledge Resources window: the terminologies and units. */
+    val knowledge: SingleWindow<KnowledgeWindow> = SingleWindow(KnowledgeWindow(config.knowledge) { language }, config.knowledge)
 
     /** True while the About window is open. */
     var isAboutShown: Boolean by mutableStateOf(false)
@@ -56,8 +60,11 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
     val kinds: List<WindowKind>
         get() = listOf(models, libraries)
 
+    private val singleWindows: List<SingleWindow<*>>
+        get() = listOf(home, knowledge)
+
     override val windowCount: Int
-        get() = kinds.sumOf { it -> it.windows.size } + (if (isHomeOpen) 1 else 0)
+        get() = kinds.sumOf { it -> it.windows.size } + singleWindows.count { it -> it.isOpen }
 
     /** The consoles of the windows, to which the log also goes. */
     val consoles: List<ConsoleLog>
@@ -66,36 +73,51 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
     // ---- Windows ----
 
     /**
-     * Open the windows open when the application last ended, of each kind; and the Home window if
-     * it was open too, or if there are none.
+     * Open the windows open when the application last ended: of each kind, and the single windows;
+     * and the Home window if there are none.
      */
     fun openInitialWindows() {
         kinds.forEach { it -> it.openSavedWindows() }
-        if (config.isHomeOpen || windowCount == 0)
-            showHome()
+        singleWindows.filter { it -> it.settings.isOpen }.forEach { it -> it.show() }
+        if (windowCount == 0)
+            home.show()
         config.loadError?.let { it -> Logger.error { "Cannot read the config file ${config.file.path}: $it" } }
     }
 
-    /** Open the Home window, or bring it to the front. */
-    fun showHome() {
-        isHomeOpen = true
-        home.toFront()
-    }
-
-    /** Close the Home window; if it is the last window, end the application. */
-    fun closeHome() {
+    /** Close the single window [window]; if it is the last window, end the application. */
+    fun close(window: SingleWindow<*>) {
         when {
             windowCount <= 1 -> requestExit()
-            else -> {
-                config.homePlacement = home.placement()
-                isHomeOpen = false
-            }
+            else -> window.close()
+        }
+    }
+
+    /** Show the Knowledge Resources window, with the tree of [kind]. */
+    fun showKnowledge(kind: KnowledgeKind) {
+        knowledge.window.kind = kind
+        knowledge.show()
+    }
+
+    /** Show texts in [language] (null for the default), saved in the config. */
+    fun changeLanguage(language: String?) {
+        this.language = language
+        config.reloadIfChanged()
+        config.language = language
+        config.save()?.let { it -> Logger.warn { "Cannot save the config: $it" } }
+    }
+
+    override fun knowledgeLink(issuer: String, id: String): (() -> Unit)? {
+        val resource = knowledge.window.knowledge.resourceOf(issuer, id) ?: return null
+        return { ->
+            showKnowledge(KnowledgeKind.TERMINOLOGY)
+            knowledge.window.knowledge.reveal(resource)
         }
     }
 
     /** Read the configs again if changed by something else (e.g. edited by the user). */
     fun reloadConfigsIfChanged() {
-        config.reloadIfChanged()
+        if (config.reloadIfChanged())
+            language = config.language
         models.reloadConfigIfChanged()
         libraries.reloadConfigIfChanged()
     }
@@ -106,12 +128,11 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
         models.confirmExit { libraries.confirmExit { shutDown() } }
     }
 
-    /** Keep the windows open (of each kind, and Home) in the configs, and end the application. */
+    /** Keep the windows open (of each kind, and the single windows) in the config, and end the application. */
     private fun shutDown() {
         config.reloadIfChanged()
-        config.isHomeOpen = isHomeOpen
-        if (isHomeOpen)
-            config.homePlacement = home.placement()
+        singleWindows.forEach { it -> it.keepInSettings() }
+        config.language = language
         config.save()?.let { it -> Logger.warn { "Cannot save the config: $it" } }
         kinds.forEach { it -> it.shutDown() }
         onExit()
@@ -121,12 +142,14 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
 
     override val newWindowItems: @Composable MenuScope.() -> Unit = {
         kinds.forEach { kind -> Item("New ${kind.title} window") { kind.openNewWindow() } }
-        Item("Home") { showHome() }
+        Item(KnowledgeWindow.TITLE) { knowledge.show() }
+        Item("Home") { home.show() }
     }
 
     override val commonMenus: @Composable MenuBarScope.() -> Unit = {
         Menu("Window", mnemonic = 'W') {
-            Item("Home") { showHome() }
+            Item("Home") { home.show() }
+            Item(KnowledgeWindow.TITLE) { knowledge.show() }
             kinds.filter { it -> it.windows.isNotEmpty() }.forEach { kind ->
                 Separator()
                 kind.windows.forEach { window -> Item("${kind.title}: ${window.resource ?: "(none)"}") { window.toFront() } }
@@ -138,9 +161,42 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
     }
 }
 
-/** The Home window of the application, placed and sized as [placement] if not null. */
-class HomeWindow(placement: WindowPlacement?) :
-    AppWindow(placement, DpSize(SplashWbConfig.HOME_WIDTH.dp, SplashWbConfig.HOME_HEIGHT.dp)) {
+/**
+ * A window of which the application has one ([window], e.g. Home), open or not ([isOpen]), its
+ * [settings] kept in the config.
+ */
+class SingleWindow<W : AppWindow>(window: W, settings: SingleWindowSettings) {
+
+    val window: W = window
+
+    val settings: SingleWindowSettings = settings
+
+    var isOpen: Boolean by mutableStateOf(false)
+        private set
+
+    /** Open the window, or bring it to the front. */
+    fun show() {
+        isOpen = true
+        window.toFront()
+    }
+
+    /** Close the window, keeping its placement. */
+    fun close() {
+        settings.placement = window.placement()
+        isOpen = false
+    }
+
+    /** Keep whether the window is open, and its placement, in the [settings]. */
+    fun keepInSettings() {
+        settings.isOpen = isOpen
+        if (isOpen)
+            settings.placement = window.placement()
+    }
+}
+
+/** The Home window of the application, placed and sized as [settings] say. */
+class HomeWindow(settings: SingleWindowSettings) :
+    AppWindow(settings.placement, DpSize(SplashWbConfig.HOME_WIDTH.dp, SplashWbConfig.HOME_HEIGHT.dp)) {
 
     override val resource: String? = null
 }

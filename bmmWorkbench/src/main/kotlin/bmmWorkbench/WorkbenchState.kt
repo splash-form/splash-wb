@@ -4,12 +4,6 @@ import org.splashform.appUtils.ToolWindowState
 import org.splashform.appUtils.Platform
 import org.splashform.appUtils.Confirmation
 import org.splashform.bmmModel.definitions.BmmSyntaxDefinitions
-import org.splashform.terminologyUi.KnowledgeKind
-import org.splashform.terminologyUi.KnowledgeResource
-import org.splashform.terminologyUi.KnowledgeState
-import org.splashform.terminologyUi.knowledgeTab
-import org.splashform.terminologyUi.knowledgeResourceOfTab
-import org.splashform.terminologyUi.knowledgeTabId
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -121,45 +115,11 @@ class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
 
     val tabs: TabsState = TabsState()
 
-    /** The tab of the left panel shown: the models, or the knowledge resources of a [KnowledgeKind]. */
-    var leftTab: LeftPanelTab by mutableStateOf(LeftPanelTab.MODELS)
-
-    /** The knowledge resources (terminologies and units) of the window, opened in its [tabs]. */
-    val knowledge: KnowledgeState = KnowledgeState { it -> openKnowledge(it) }
-
-    /** The language of the texts shown (e.g. of the terminologies), kept in the config; null for the default. */
-    val language: String?
-        get() = app.config.language
-
-    /** Show texts in [language] (null for the default), saved in the config. */
-    fun setLanguage(language: String?) {
-        app.reloadConfigIfChanged()
-        app.config.language = language
-        app.saveConfig()
-    }
-
-    /** The languages of the terminologies, in order. */
-    val knowledgeLanguages: List<String>
-        get() = knowledge.languages
-
-    /** A value constraint (`issuer.id`) of a resource of the terminologies: the Terminology tab of the left panel, with that resource selected. */
+    /** A value constraint (`issuer.id`) of a resource of the terminologies: shown in the Knowledge Resources window (see [AppHost.knowledgeLink]). */
     override fun valueConstraintAction(spec: String): (() -> Unit)? {
         val delimiter = spec.lastIndexOf(BmmSyntaxDefinitions.PACKAGE_NAME_DELIMITER)
         if (delimiter <= 0) return null
-        val resource = knowledge.resourceOf(spec.substring(0, delimiter), spec.substring(delimiter + 1)) ?: return null
-        return { ->
-            leftTab = LeftPanelTab.TERMINOLOGY
-            knowledge.reveal(resource)
-        }
-    }
-
-    /** Select the tab of [resource], opening one if there is none. */
-    private fun openKnowledge(resource: KnowledgeResource) {
-        val id = knowledgeTabId(resource)
-        when {
-            tabs.tabs.any { it -> it.id == id } -> tabs.select(id)
-            else -> tabs.open(knowledgeTab(knowledge, resource) { language })
-        }
+        return app.host.knowledgeLink(spec.substring(0, delimiter), spec.substring(delimiter + 1))
     }
 
     /** The edited texts of source files not yet saved, by path. */
@@ -376,7 +336,7 @@ class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
 
     /**
      * Open again the class tabs [openTabs] (class path, and view selected), on the classes of
-     * the same paths if still there, and the tabs of knowledge resources; select the tab [selectedTabId], and the node of the tree
+     * the same paths if still there; select the tab [selectedTabId], and the node of the tree
      * [selectedItemId] if still there.
      */
     private fun reopenTabs(openTabs: List<Pair<String, String?>>, selectedTabId: String?, selectedItemId: String?) {
@@ -387,11 +347,7 @@ class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
         val moved = move?.let { (_, path) -> classes.firstOrNull { it -> File(it.sourceDescriptor.filePath).canonicalPath == path } }
         val pathNow = { classPath: String -> if (moved != null && classPath == move.first) moved.classPath else classPath }
         openTabs.forEach { (tabId, viewId) ->
-            when (val resource = knowledgeResourceOfTab(tabId)) {
-                // the tab of a knowledge resource (see openKnowledge)
-                null -> classesByPath[pathNow(tabId)]?.let { it -> tabs.open(classTab(it, viewId)) }
-                else -> tabs.open(knowledgeTab(knowledge, resource) { language })
-            }
+            classesByPath[pathNow(tabId)]?.let { it -> tabs.open(classTab(it, viewId)) }
         }
         val selectedTab = selectedTabId?.let { it -> pathNow(it) }
         if (selectedTab != null && tabs.tabs.any { it -> it.id == selectedTab })
@@ -816,9 +772,3 @@ private class RepositoryView(openTabs: List<Pair<String, String?>>, selectedTabI
 private const val OPEN_IN_FILE_SYSTEM: String = "Open in file system"
 private const val MOVE_TO_PACKAGE: String = "Move to package..."
 
-/** The tabs of the left panel of the workbench: the models, then the knowledge resources. */
-enum class LeftPanelTab(val title: String, val knowledgeKind: KnowledgeKind?) {
-    MODELS("Models", null),
-    TERMINOLOGY(KnowledgeKind.TERMINOLOGY.title, KnowledgeKind.TERMINOLOGY),
-    UNITS(KnowledgeKind.UNITS.title, KnowledgeKind.UNITS)
-}

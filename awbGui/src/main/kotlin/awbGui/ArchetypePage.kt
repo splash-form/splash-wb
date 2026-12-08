@@ -4,8 +4,6 @@ import org.splashform.workbenchUi.SubTabbedPane
 import org.splashform.workbenchUi.subTabs
 import org.splashform.workbenchUi.CentredText
 import org.splashform.workbenchUi.ToggleChip
-import org.splashform.terminologyUi.KnowledgeResource
-import org.splashform.terminologyUi.KnowledgeState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -287,16 +285,11 @@ fun ArchetypesToolBar(state: LibraryState, search: @Composable () -> Unit) {
 /** The choice of the language to show archetypes in, among those of [archetype] (that shown); none if null. */
 @Composable
 private fun LanguageSelector(state: LibraryState, archetype: ArchLibArchetype?) {
-    // a knowledge resource shown (e.g. a terminology): the languages of the terminologies
-    val isKnowledge = archetype == null && state.archetypeTabs.tabs.selected?.payload is KnowledgeResource
-    val languages = when {
-        isKnowledge -> state.knowledge.languages
-        else -> archetype?.differentialArchetype?.languagesAvailable?.sorted() ?: emptyList()
-    }
+    val languages = archetype?.differentialArchetype?.languagesAvailable?.sorted() ?: emptyList()
     var isExpanded by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { isExpanded = true }, enabled = languages.isNotEmpty()) {
-            val shown = archetype?.let { it -> shownLanguage(state, it) } ?: state.language ?: (if (isKnowledge) KnowledgeState.DEFAULT_LANGUAGE else "-")
+            val shown = archetype?.let { it -> shownLanguage(state, it) } ?: state.language ?: "-"
             Text("Language: $shown ▾", maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelMedium)
         }
         DropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {

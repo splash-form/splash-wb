@@ -14,10 +14,11 @@ import org.splashform.workbenchUi.WindowPlacement
 
 /**
  * The config of the SPLASH WorkBench, the config file of all the SPLASH tools (see
- * [SplashConfig], [DEFAULT_FILE]): the logging level, the Home window (`home`: whether it was open
- * when the application last ended, and its placement), and the sections of the kinds of windows:
- * [models] (the Model windows) and [libraries] (the Library windows). The command-line tools read
- * the same file.
+ * [SplashConfig], [DEFAULT_FILE]): the logging level, the [language] of the texts shown (e.g. of
+ * the terminologies), the single windows ([home], `home`; [knowledge], `knowledge`: whether each
+ * was open when the application last ended, and its placement), and the sections of the kinds of
+ * windows: [models] (the Model windows) and [libraries] (the Library windows). The command-line
+ * tools read the same file.
  */
 class SplashWbConfig(file: File) : JsonConfigFile(file) {
 
@@ -27,35 +28,31 @@ class SplashWbConfig(file: File) : JsonConfigFile(file) {
     /** The config of the Library windows. */
     val libraries: AwbConfig = AwbConfig(this)
 
-    /** The placement of the Home window when last closed; null if never shown. */
-    var homePlacement: WindowPlacement? = null
+    /** The Home window. */
+    val home: SingleWindowSettings = SingleWindowSettings(HOME_WIDTH, HOME_HEIGHT)
 
-    /** True if the Home window was open when the application last ended. */
-    var isHomeOpen: Boolean = false
+    /** The Knowledge Resources window. */
+    val knowledge: SingleWindowSettings = SingleWindowSettings(KNOWLEDGE_WIDTH, KNOWLEDGE_HEIGHT)
 
-    override val knownMembers: Set<String> = setOf(HOME)
+    /** The language of the texts shown (e.g. of the terminologies); null for the default (`en`). */
+    var language: String? = null
+
+    override val knownMembers: Set<String> = setOf(HOME, KNOWLEDGE, SplashConfig.LANGUAGE)
 
     init {
         load()
     }
 
     override fun readMembers(root: JsonObject) {
-        val home = root[HOME] as? JsonObject
-        fun int(key: String): Int? = (home?.get(key) as? JsonPrimitive)?.intOrNull
-        isHomeOpen = (home?.get(OPEN) as? JsonPrimitive)?.booleanOrNull ?: false
-        homePlacement = home?.let { _ -> WindowPlacement(int(X), int(Y), int(WIDTH) ?: HOME_WIDTH, int(HEIGHT) ?: HOME_HEIGHT) }
+        home.read(root[HOME] as? JsonObject)
+        knowledge.read(root[KNOWLEDGE] as? JsonObject)
+        language = (root[SplashConfig.LANGUAGE] as? JsonPrimitive)?.content?.takeIf { it -> it.isNotBlank() }
     }
 
     override fun writeMembers(members: MutableMap<String, JsonElement>) {
-        val placement = homePlacement
-        val home = linkedMapOf<String, JsonElement>(OPEN to JsonPrimitive(isHomeOpen))
-        placement?.x?.let { it -> home[X] = JsonPrimitive(it) }
-        placement?.y?.let { it -> home[Y] = JsonPrimitive(it) }
-        placement?.let { it ->
-            home[WIDTH] = JsonPrimitive(it.width)
-            home[HEIGHT] = JsonPrimitive(it.height)
-        }
-        members[HOME] = JsonObject(home)
+        language?.let { it -> members[SplashConfig.LANGUAGE] = JsonPrimitive(it) }
+        members[HOME] = home.toJson()
+        members[KNOWLEDGE] = knowledge.toJson()
     }
 
     companion object {
@@ -64,12 +61,53 @@ class SplashWbConfig(file: File) : JsonConfigFile(file) {
 
         const val HOME_WIDTH: Int = 760
         const val HOME_HEIGHT: Int = 560
+        const val KNOWLEDGE_WIDTH: Int = 1200
+        const val KNOWLEDGE_HEIGHT: Int = 800
 
         private const val HOME: String = SplashConfig.HOME
-        private const val OPEN: String = "open"
-        private const val X: String = "x"
-        private const val Y: String = "y"
-        private const val WIDTH: String = "width"
-        private const val HEIGHT: String = "height"
+        private const val KNOWLEDGE: String = "knowledge"
+    }
+}
+
+/**
+ * The settings of a single window of the application (e.g. Home), of [defaultWidth] by
+ * [defaultHeight] if not given: whether it was open when the application last ended ([isOpen]),
+ * and its [placement] (null if never shown). In the config file: `{ open, x, y, width, height }`.
+ */
+class SingleWindowSettings(defaultWidth: Int, defaultHeight: Int) {
+
+    private val defaultWidth: Int = defaultWidth
+
+    private val defaultHeight: Int = defaultHeight
+
+    var isOpen: Boolean = false
+
+    var placement: WindowPlacement? = null
+
+    /** Set from the member [member] of the config file (none if null). */
+    fun read(member: JsonObject?) {
+        fun int(key: String): Int? = (member?.get(key) as? JsonPrimitive)?.intOrNull
+        isOpen = (member?.get(OPEN) as? JsonPrimitive)?.booleanOrNull ?: false
+        placement = member?.let { _ -> WindowPlacement(int(X), int(Y), int(WIDTH) ?: defaultWidth, int(HEIGHT) ?: defaultHeight) }
+    }
+
+    /** The member of the config file. */
+    fun toJson(): JsonObject {
+        val members = linkedMapOf<String, JsonElement>(OPEN to JsonPrimitive(isOpen))
+        placement?.let { it ->
+            it.x?.let { x -> members[X] = JsonPrimitive(x) }
+            it.y?.let { y -> members[Y] = JsonPrimitive(y) }
+            members[WIDTH] = JsonPrimitive(it.width)
+            members[HEIGHT] = JsonPrimitive(it.height)
+        }
+        return JsonObject(members)
+    }
+
+    private companion object {
+        const val OPEN: String = "open"
+        const val X: String = "x"
+        const val Y: String = "y"
+        const val WIDTH: String = "width"
+        const val HEIGHT: String = "height"
     }
 }

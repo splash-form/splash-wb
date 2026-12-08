@@ -38,6 +38,8 @@ import org.splashform.bmmWorkbench.ModelWindows
 import org.splashform.grammarUtils.Logger
 import org.splashform.grammarUtils.LoggerConfig
 import org.splashform.grammarUtils.config.SplashConfig
+import org.splashform.terminology.TerminologyEnv
+import org.splashform.terminologyUi.KnowledgeKind
 import org.splashform.workbenchUi.teeLoggerTo
 
 /**
@@ -65,8 +67,10 @@ fun main(args: Array<String>) {
         val icon = remember { Platform.appIcon() }
         ModelWindows(app.models, icon)
         LibraryWindows(app.libraries, icon)
-        if (app.isHomeOpen)
+        if (app.home.isOpen)
             HomeWindowView(app, icon)
+        if (app.knowledge.isOpen)
+            KnowledgeWindowView(app, icon)
         if (app.isAboutShown)
             AboutWindow { app.isAboutShown = false }
     }
@@ -80,14 +84,14 @@ private fun optionValue(args: Array<String>, option: String): String? {
 
 // ---- Home ----
 
-/** The Home window of [app]: the reference models and the archetype libraries, to open in windows. */
+/** The Home window of [app]: the reference models, the archetype libraries and the knowledge resources, to open in windows. */
 @Composable
 private fun HomeWindowView(app: SplashWbApp, icon: Painter) {
     AppWindowFrame(
-        app.home,
+        app.home.window,
         PRODUCT_NAME,
         icon,
-        onCloseRequest = { app.closeHome() },
+        onCloseRequest = { app.close(app.home) },
         onFocus = { app.reloadConfigsIfChanged() },
         onShown = {},
         menuBar = {
@@ -95,7 +99,7 @@ private fun HomeWindowView(app: SplashWbApp, icon: Painter) {
                 Menu("File", mnemonic = 'F') {
                     app.newWindowItems(this)
                     Separator()
-                    Item("Close window") { app.closeHome() }
+                    Item("Close window") { app.close(app.home) }
                     Item("Exit") { app.requestExit() }
                 }
                 app.commonMenus(this)
@@ -123,6 +127,15 @@ private fun HomeWindowView(app: SplashWbApp, icon: Painter) {
                         "No archetype libraries in ${app.libraries.config.file.path}",
                         Modifier.weight(1f)
                     ) { it -> app.libraries.openWindow(it) }
+                    HomeList(
+                        KnowledgeWindow.TITLE,
+                        listOf(
+                            KnowledgeKind.TERMINOLOGY.title to TerminologyEnv.terminologyDir.path,
+                            KnowledgeKind.UNITS.title to TerminologyEnv.unitsDir.path
+                        ),
+                        "",
+                        Modifier.weight(1f)
+                    ) { it -> app.showKnowledge(KnowledgeKind.entries.first { kind -> kind.title == it }) }
                 }
             }
         }

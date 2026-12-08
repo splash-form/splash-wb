@@ -27,8 +27,6 @@ dependencies {
     implementation(project(":appUtils"))
     // the BMM icons and closure trees, for the RM over the definition of archetypes
     implementation(project(":bmmUi"))
-    // terminologyUi: the views of the terminologies and units, shared with the BMM workbench
-    implementation(project(":terminologyUi"))
 
     // the archetype tools (amm-tools)
     implementation("org.splashform:ammUtils:$ammToolsVersion")

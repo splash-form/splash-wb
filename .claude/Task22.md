@@ -225,7 +225,23 @@ Original plan:
 * `bmmWorkbench` and `awbGui` become libraries of the app: their `main`s and packaging removed,
   no standalone launchers.
 
-## Phase 4: the Knowledge Resources window
+## Phase 4: the Knowledge Resources window (done, not yet committed)
+
+Done on branch `phase4-knowledge`: `KnowledgeWindow` in the app (one for the app; Terminology and
+Units tabs on the left with their search, the resources in tabs, the language selector; File >
+Reload; View > Terminology/Units), opened from Home (a third column, Knowledge Resources:
+Terminology, Units), the File and Window menus, and the value-set links of the Model windows
+(`AppHost.knowledgeLink`: shown and selected in the Terminology tree). The language is app-wide
+(`SplashWbApp.language`, the config's top-level `language`, no longer owned by
+`WorkbenchConfig`). The Model windows lost their left-panel tabs and Language selector, the Library
+windows their Terminology/Units tabs and knowledge tabs (their Language selector is the archetypes'
+language, per window); neither module depends on `terminologyUi` any more. Home and Knowledge
+Resources are `SingleWindow`s, kept open or not, with their placement, in the config (`home`,
+`knowledge`). Tests: app 3 (one new, incl. the value-set link); the rest as before; the app runs
+(Knowledge Resources from Home, its trees, language and placement kept on Exit).
+
+Original plan:
+
 
 * One window for the app: two tabs on the left, Terminology and Units (their trees, with their
   search), the resources in tabs on the right, and the language selector (the app-wide language).

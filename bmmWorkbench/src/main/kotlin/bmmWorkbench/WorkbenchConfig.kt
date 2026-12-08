@@ -21,7 +21,7 @@ data class JobId(val kind: PublisherKind, val name: String)
 /**
  * The config of the Model windows (the BMM workbench): a section of the config file of the SPLASH
  * tools ([configFile], see [SplashConfig]): the BMM repositories ("reference models") that can be
- * loaded, by tag, and the one loaded last; the language of the texts shown; and, in its member
+ * loaded, by tag, and the one loaded last; and, in its member
  * [MODELS], the windows open when the application last ended (each by the tag of its reference
  * model) and the publishing jobs, by kind and name, each publishing one of those repositories, by
  * tag (its `source`). Other contents (other members of [MODELS], kinds of jobs not known) are kept
@@ -40,9 +40,6 @@ class WorkbenchConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
     var currentReferenceModel: String? by mutableStateOf(null)
         private set
 
-    /** The language of the texts shown (e.g. of the terminologies); null for the default (`en`). */
-    var language: String? by mutableStateOf(null)
-
     /** The settings of the publishing jobs, by kind, then by name (in order). */
     var jobs: Map<PublisherKind, Map<String, JobSettings>> by mutableStateOf(emptyMap())
         private set
@@ -54,7 +51,7 @@ class WorkbenchConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
     val currentReferenceModelPath: String?
         get() = currentReferenceModel?.let { it -> referenceModels[it] }
 
-    override val knownMembers: Set<String> = setOf(REFERENCE_MODELS, CURRENT_REFERENCE_MODEL, LANGUAGE, MODELS)
+    override val knownMembers: Set<String> = setOf(REFERENCE_MODELS, CURRENT_REFERENCE_MODEL, MODELS)
 
     /** Members of the publishing profiles of the file that are not of a known [PublisherKind], kept as they are. */
     private var otherProfiles: Map<String, JsonElement> = emptyMap()
@@ -112,7 +109,6 @@ class WorkbenchConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
             ?.mapNotNull { (tag, path) -> (path as? JsonPrimitive)?.let { it -> tag to it.content } }?.toMap()
             ?: emptyMap()
         currentReferenceModel = (root[CURRENT_REFERENCE_MODEL] as? JsonPrimitive)?.content?.takeIf { it -> it in referenceModels }
-        language = (root[LANGUAGE] as? JsonPrimitive)?.content?.takeIf { it -> it.isNotBlank() }
         val models = objectMember(root, MODELS)
         windows = windowConfigs(models[WINDOWS], REFERENCE_MODEL, WorkbenchApp.DEFAULT_WIDTH, WorkbenchApp.DEFAULT_HEIGHT)
         otherModelsMembers = models.filterKeys { it -> it != WINDOWS && it != PUBLISHING_PROFILES }
@@ -149,7 +145,6 @@ class WorkbenchConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
     override fun writeMembers(members: MutableMap<String, JsonElement>) {
         members[REFERENCE_MODELS] = JsonObject(referenceModels.mapValues { it -> JsonPrimitive(it.value) })
         currentReferenceModel?.let { it -> members[CURRENT_REFERENCE_MODEL] = JsonPrimitive(it) }
-        language?.let { it -> members[LANGUAGE] = JsonPrimitive(it) }
         val models = linkedMapOf<String, JsonElement>()
         if (windows.isNotEmpty())
             models[WINDOWS] = windowConfigsJson(windows, REFERENCE_MODEL)
@@ -166,7 +161,6 @@ class WorkbenchConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
     companion object {
         const val REFERENCE_MODELS: String = SplashConfig.REFERENCE_MODELS
         const val CURRENT_REFERENCE_MODEL: String = SplashConfig.CURRENT_REFERENCE_MODEL
-        const val LANGUAGE: String = SplashConfig.LANGUAGE
         const val MODELS: String = SplashConfig.MODELS
         const val PUBLISHING_PROFILES: String = SplashConfig.PUBLISHING_PROFILES
         const val WINDOWS: String = SplashConfig.WINDOWS

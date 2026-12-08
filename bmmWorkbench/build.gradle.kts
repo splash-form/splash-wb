@@ -24,7 +24,6 @@ dependencies {
     implementation(project(":appUtils"))
     // the BMM icons and the closure tree of a class
     implementation(project(":bmmUi"))
-    implementation(project(":terminologyUi"))
 
     implementation("org.splashform:bmmParser:$bmmToolsVersion")
     implementation("org.splashform:bmmModel:$bmmToolsVersion")

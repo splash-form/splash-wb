@@ -40,7 +40,8 @@ Modules:
   `MessageDialog`, `PRODUCT_NAME` ("SPLASH WorkBench"). The SPLASH logo is in its resources
   (`icons/app/splash-logo.png`);
 * `bmmUi`: the BMM views shared by the workbenches (icons, class closure trees);
-* `terminologyUi`: the views of the terminology and units repositories;
+* `terminologyUi`: the views of the terminology and units repositories (of the Knowledge
+  Resources window);
 * `bmmWorkbench`: the Model windows (the BMM workbench), a library of the app (`WorkbenchApp`,
   `ModelWindows`);
 * `awbGui`: the Library windows (the archetype workbench), a library of the app (`AwbApp`,
@@ -49,25 +50,30 @@ Modules:
   host of the kinds of windows (`SplashWbApp`, an `AppHost`: one coroutine scope, one
   `compilerLock` for the BMM and archetype compilers, which share the reference models of
   `BmmEnv`; the window count over all kinds; exit, once each kind has had the user confirm
-  dropping unsaved work), the Home window (the reference models and libraries of the configs, to
-  open), and its config `SplashWbConfig`: the config file of all the SPLASH tools,
+  dropping unsaved work), the single windows (`SingleWindow`: Home, the reference models,
+  libraries and knowledge resources of the config, to open; and the Knowledge Resources window,
+  `KnowledgeWindow`: the Terminology and Units trees of `terminologyUi` on the left, with their
+  search, the resources in tabs on the right, the app-wide language, `SplashWbApp.language`), and
+  its config `SplashWbConfig`: the config file of all the SPLASH tools,
   `~/.config/splash/splash-wb.cfg.json` (layout: `SplashConfig` of grammar-tools; also read by the
   command-line tools), made from the config files of earlier versions (`bmmwb.cfg.json`,
-  `awb.cfg.json`) on the first start (`SplashConfig.migrateIfNeeded`): the logging level, the Home
-  window (`home`), and a section (`ConfigSection` of `appUtils`) per kind (`WindowKind`):
+  `awb.cfg.json`) on the first start (`SplashConfig.migrateIfNeeded`): the logging level, the
+  `language` of the texts shown (e.g. of the terminologies), the single windows (`home`,
+  `knowledge`: open or not, placement; `SingleWindowSettings`), and a section (`ConfigSection` of `appUtils`) per kind (`WindowKind`):
   `WorkbenchConfig` for `WorkbenchApp` "Model" (`reference_models`, `current_reference_model`,
-  `language`, and `models`: `windows`, `publishing_profiles`) and `AwbConfig` for `AwbApp`
+  and `models`: `windows`, `publishing_profiles`) and `AwbConfig` for `AwbApp`
   "Library" (`libraries`, `display_id_coding`, and `library_windows`: `windows`, `outputs`); the
   other members (`terminology`, `units`, `archetype_tools`, ...) kept as they are. Saving or
   reading a section saves or reads the whole file. Every
-  main window has the shared File items (New Model window, New Library window, Home), Exit, and the
+  main window has the shared File items (New Model window, New Library window, Knowledge
+  Resources, Home), Exit, and the
   Window (the windows open) and Help (About, a window) menus; titles are
   `SPLASH WorkBench - <kind>: <resource>` (`windowTitle`). Closing the last window of the app ends
   it; the windows are opened again next time, Home too if it was open, or if there are none.
   Packaged by Compose `nativeDistributions` (`packageName` `splash-wb`).
 
 The plan (Task22, `.claude/Task22.md`): one app, Splash-WB, with a window kind each for models,
-archetype libraries and knowledge resources (the last in Phase 4); its delivery is Task21
+archetype libraries and knowledge resources; its delivery is Task21
 (amm-tools' `.claude/Task21.md`).
 
 ## Build Commands
@@ -99,20 +105,18 @@ classes of reference models, as published in their BMM repositories: SVGs named 
 icons in the tools; `bin/make_openehr_icons.py` redraws some of those of openEHR, and
 `bin/icon_sheet.py` renders a sheet of icons to check them) are in the `bmmUi` module
 (package `org.splashform.bmmUi`); `org.splashform.bmmWorkbench`
-holds the rest of the BMM-specific parts. The left panel of the workbench has the tabs Models (the
-tree of the models), Terminology and Units (the knowledge resources, from `terminologyUi`), and its
-tool bar a Language selector (the language of the terminologies' texts, `language` in
-the config file). A value constraint of a feature type (`«openehr.setting»`) that refers to a
-value set (or code set) of the terminologies is a link selecting it in the Terminology tree
-(`ClassActions.valueConstraintAction`).
+holds the rest of the BMM-specific parts. The left panel of a Model window is the tree of the
+models. A value constraint of a feature type (`«openehr.setting»`) that refers to a value set (or
+code set) of the terminologies is a link showing it in the app's Knowledge Resources window
+(`ClassActions.valueConstraintAction`, through `AppHost.knowledgeLink`).
 Compose needs Google's Maven repository (AndroidX dependencies), declared in `settings.gradle.kts`.
 
 ## terminologyUi — views of the knowledge resources
 Package: `org.splashform.terminologyUi` 
 
 The views of the terminology and units repositories (`terminology` module, from `TerminologyEnv`),
-shared by the BMM workbench and the archetype workbench (Task20 of amm-tools): a
-`KnowledgeState` per window (the repositories, read again by `reload`, from the trees' context
+of the app's Knowledge Resources window (Task20 of amm-tools, then Task22 Phase 4): a
+`KnowledgeState` (one, of that window: the repositories, read again by `reload`, from the trees' context
 menu; the trees' states; the row to show in each resource, `focus`); `KnowledgePane`, the tree of a
 `KnowledgeKind` (Terminology: Code systems, then every issuer, empty ones too, with its number of
 resources, `openehr (21)`, and its Code sets, Terminology and Value sets, those it has; Units:
@@ -177,11 +181,9 @@ Validity and Conversion are red or yellow when their messages have errors or war
 Tools > ADL 1.4 codes... opens a window, kept on top, of the ADL 2 codes of the artefact selected
 with their ADL 1.4 codes (from the shredder's code map), following the selection
 (`Adl14CodesToolState`).
-The left panel's tabs Terminology and Units (after Archetypes and Templates) show the knowledge
-resources, the terminology and units repositories, as in the BMM workbench (`terminologyUi` of
-bmm-tools, Task20): their trees and search, the resources opened among the archetype tabs, the
-terminologies' texts in the language of the Language selector (which offers the terminologies'
-languages when a resource's tab is selected), else `en`.
+The knowledge resources (terminologies, units) are in the app's Knowledge Resources window, not
+in the Library windows; their Language selector is the language of the archetypes shown, in each
+window.
 File > Config... opens the config file in the editor of the platform (as the Model windows'
 File > Config...), read again when a window is next focused.
 Compose needs Google's Maven repository (AndroidX dependencies), declared in `settings.gradle.kts`.

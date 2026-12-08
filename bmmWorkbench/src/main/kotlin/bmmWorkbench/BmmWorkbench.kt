@@ -1,6 +1,5 @@
 package org.splashform.bmmWorkbench
 
-import org.splashform.appUtils.DROP_DOWN_ARROW
 import org.splashform.appUtils.ResourceSelector
 import org.splashform.appUtils.ResourceChoice
 import org.splashform.appUtils.AppWindowFrame
@@ -9,30 +8,18 @@ import org.splashform.appUtils.StatusBar
 import org.splashform.appUtils.Platform
 import org.splashform.appUtils.ConfirmationDialog
 import org.splashform.workbenchUi.CentredText
-import androidx.compose.foundation.layout.Spacer
-import org.splashform.workbenchUi.MiniTabs
-import org.splashform.terminologyUi.KnowledgeState
-import org.splashform.terminologyUi.KnowledgePane
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -167,56 +154,23 @@ private fun WorkbenchContent(state: WorkbenchState, scope: CoroutineScope) {
     }
 }
 
-/**
- * The left panel: tabs for the models (their tree) and the knowledge resources (the trees of the
- * terminologies and the units, see [KnowledgePane]).
- */
+/** The left panel: the tree of the models. */
 @Composable
 private fun LeftPanel(state: WorkbenchState) {
-    val tabsHeader: @Composable () -> Unit = {
-        MiniTabs(LeftPanelTab.entries.map { it -> it.title }, LeftPanelTab.entries.indexOf(state.leftTab), { it -> state.leftTab = LeftPanelTab.entries[it] })
-    }
-    val kind = state.leftTab.knowledgeKind
-    when {
-        kind != null -> KnowledgePane(state.knowledge, kind, state.language, Modifier.fillMaxSize().padding(4.dp), header = tabsHeader)
-        else -> when (val treeState = state.treeState) {
-            null -> Column(Modifier.fillMaxSize().padding(4.dp)) {
-                tabsHeader()
-                CentredText(if (state.isLoading) "" else "File > Open BMM repository...")
-            }
-            else -> TreeView(
-                state = treeState,
-                modifier = Modifier.fillMaxSize().padding(4.dp),
-                selectedId = state.selectedItem?.id,
-                onSelect = { it ->
-                    state.selectedItem = it
-                    state.openItem(it)
-                },
-                contextMenu = { it -> state.treeContextMenu(it.payload) },
-                icon = { it -> it.payload?.let { element -> treeIcon(element, state) } },
-                header = tabsHeader,
-                dragAndDrop = state.treeDragAndDrop
-            )
-        }
-    }
-}
-
-/** The choice of the language of the texts shown (e.g. of the terminologies): the default (`en`), or a language of the terminologies. */
-@Composable
-private fun LanguageSelector(state: WorkbenchState) {
-    var isExpanded by remember { mutableStateOf(false) }
-    Box {
-        TextButton(onClick = { isExpanded = true }) {
-            Text("Language: ${state.language ?: KnowledgeState.DEFAULT_LANGUAGE} $DROP_DOWN_ARROW", style = MaterialTheme.typography.bodyMedium)
-        }
-        DropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
-            state.knowledgeLanguages.forEach { language ->
-                DropdownMenuItem(text = { Text(language) }, onClick = {
-                    isExpanded = false
-                    state.setLanguage(language)
-                })
-            }
-        }
+    when (val treeState = state.treeState) {
+        null -> CentredText(if (state.isLoading) "" else "File > Open BMM repository...", Modifier.padding(4.dp))
+        else -> TreeView(
+            state = treeState,
+            modifier = Modifier.fillMaxSize().padding(4.dp),
+            selectedId = state.selectedItem?.id,
+            onSelect = { it ->
+                state.selectedItem = it
+                state.openItem(it)
+            },
+            contextMenu = { it -> state.treeContextMenu(it.payload) },
+            icon = { it -> it.payload?.let { element -> treeIcon(element, state) } },
+            dragAndDrop = state.treeDragAndDrop
+        )
     }
 }
 
@@ -250,8 +204,6 @@ private fun ToolBar(state: WorkbenchState, scope: CoroutineScope) {
             placeholder = "Find class",
             icon = { it -> BmmIcons.painter(it) }
         )
-        Spacer(Modifier.weight(1f))
-        LanguageSelector(state)
     }
 }
 

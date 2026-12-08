@@ -1,10 +1,5 @@
 package org.splashform.awbGui
 
-import org.splashform.terminologyUi.KnowledgeKind
-import org.splashform.terminologyUi.KnowledgeResource
-import org.splashform.terminologyUi.KnowledgeState
-import org.splashform.terminologyUi.knowledgeTab
-import org.splashform.terminologyUi.knowledgeTabId
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -87,22 +82,6 @@ class LibraryState(app: AwbApp) {
     /** The kind of the artefacts of the tree shown (its tab). */
     var treeKind: LibraryArtefactKind by mutableStateOf(LibraryArtefactKind.ARCHETYPES)
         private set
-
-    /** The knowledge resources shown in the left panel instead of the tree of the library; null for the library. */
-    var knowledgeKind: KnowledgeKind? by mutableStateOf(null)
-
-    /** The knowledge resources (terminologies and units) of the window, opened among the tabs of the archetypes. */
-    val knowledge: KnowledgeState = KnowledgeState { it -> openKnowledge(it) }
-
-    /** Select the tab of [resource], opening one if there is none, among those of the archetypes; its texts in the [language]. */
-    private fun openKnowledge(resource: KnowledgeResource) {
-        val tabs = archetypeTabs.tabs
-        val id = knowledgeTabId(resource)
-        when {
-            tabs.tabs.any { it -> it.id == id } -> tabs.select(id)
-            else -> tabs.open(knowledgeTab(knowledge, resource) { language })
-        }
-    }
 
     /** The state of the tree of each [LibraryTreeMode] and [LibraryArtefactKind] shown so far, kept when switching. */
     private val treeStates: MutableMap<Pair<LibraryTreeMode, LibraryArtefactKind>, TreeState> = mutableMapOf()
