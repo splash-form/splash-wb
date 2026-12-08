@@ -187,7 +187,29 @@ selector; tabs), each with the tests passing, before the app is built. The two w
 running as they are meanwhile (`./gradlew :bmmWorkbench:run`, `:awbGui:run`), until the app
 replaces them in Phase 3.
 
-## Phase 3: the app shell
+## Phase 3: the app shell (done, not yet committed)
+
+Done on branch `phase3-app`: the module `app` (`org.splashform.wb`, see CLAUDE.md), `AppHost`,
+`WindowKind`, `SingleKindHost` and `AboutWindow` in `appUtils`; `WorkbenchApp` and `AwbApp` are
+window kinds on the host (one compiler lock), their `main`s and packaging removed, their window
+composables public (`ModelWindows`, `LibraryWindows`), their menus with the app's File items, Exit,
+Window and Help; the About dialog of the Library windows replaced by the app's About window.
+The app config is `splash-wb.cfg.json` (logging level, Home window); the windows of each kind stay
+in its own config. Not done here, left for Phase 4 or later: the app-wide language and Id-coding
+(still per kind), File > Config... per kind, the console behaviour, notifying Library windows when
+a reference model is recompiled in a Model window (the lock only serialises them), and splitting
+the window chrome out of the two state classes. Tests: app 2 (new); the others as before; the app
+runs (Model, Library and Home windows, Window menu, Exit saving all three configs).
+
+Then all config was moved into one file, `~/.config/splash/splash-wb.cfg.json`, for all the
+SPLASH tools (the app and the command-line tools of bmm-tools and amm-tools): `SplashConfig`
+(grammar-tools `grammarUtils`: location, layout, migration from `bmmwb.cfg.json` and
+`awb.cfg.json`), `ConfigSection` (appUtils) for the sections of the kinds of windows
+(`WorkbenchConfig`, `AwbConfig`), `SplashWbConfig` owning the file; `awb --cfg <file>` (no more
+`--bmm-cfg`), its settings under `archetype_tools`.
+
+Original plan:
+
 
 * New module `app` (package `org.splashform.wb`; `main`, Compose `nativeDistributions` with
   `packageName = "splash-wb"`, product name "SPLASH WorkBench"):

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.splashform.adl14Converter.Adl14ArtefactConversion
@@ -63,7 +62,6 @@ fun conversionSeverity(archetype: ArchLibArchetype): Severity {
 
 /** The more severe of the severities of the compilation and the conversion of [archetype]. */
 fun artefactSeverity(archetype: ArchLibArchetype): Severity = maxOf(validitySeverity(archetype), conversionSeverity(archetype))
-
 
 /**
  * The conversion of [archetype] from its original source: the source, when it was converted,

@@ -52,7 +52,7 @@ class WorkbenchStateTest {
         File(openehr, "bmm").copyRecursively(File(copy, "bmm"))
         File(openehr, "_repo.json").copyTo(File(copy, "_repo.json"))
         prepareMoveTest(copy)
-        config = WorkbenchConfig(File(directory, "bmmwb.cfg.json"))
+        config = WorkbenchConfig(File(directory, "splash-wb.cfg.json"))
         config.useReferenceModel(copy.path)
         config.useReferenceModel(openehr.path)
         assertTrue(config.save() == null)

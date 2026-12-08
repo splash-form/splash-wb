@@ -36,3 +36,5 @@ include(":terminologyUi")
 include(":bmmWorkbench")
 // the archetype workbench (archetype libraries)
 include(":awbGui")
+// the SPLASH WorkBench application
+include(":app")

@@ -28,9 +28,6 @@ abstract class AppWindow(placement: WindowPlacement?, defaultSize: DpSize) : Pla
     fun config(): WindowConfig? = resource?.let { it -> WindowConfig(it, placement()) }
 }
 
-/** The title of a window of [appTitle] showing [resource], if any. */
-fun windowTitle(appTitle: String, resource: String?): String = resource?.let { it -> "$appTitle - $it" } ?: appTitle
-
 /**
  * The frame of the main window [window]: titled [title], with the application's [icon], placed
  * as the window says (see [PlacedWindowEffects]); [onCloseRequest] when the user closes it,

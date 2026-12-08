@@ -33,9 +33,9 @@ class AwbLibraryAdditionTest {
     fun createApp() {
         directory = Files.createTempDirectory("awb-add-library").toFile()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        configFile = File(directory, "awb.cfg.json")
+        configFile = File(directory, "splash-wb.cfg.json")
         // no BMM config: no reference models, which adding a library does not need
-        app = AwbApp(AwbConfig(configFile), File(directory, "bmmwb.cfg.json"), scope) { }
+        app = AwbApp(AwbConfig(configFile), scope) { }
     }
 
     @AfterTest

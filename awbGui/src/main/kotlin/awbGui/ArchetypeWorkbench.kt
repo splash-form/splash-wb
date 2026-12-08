@@ -1,5 +1,3 @@
-@file:JvmName("ArchetypeWorkbenchGui")
-
 package org.splashform.awbGui
 
 import org.splashform.appUtils.ResourceSelector
@@ -8,7 +6,6 @@ import org.splashform.appUtils.AppWindowFrame
 import org.splashform.appUtils.windowTitle
 import org.splashform.appUtils.StatusBar
 import org.splashform.appUtils.Platform
-import org.splashform.appUtils.AboutDialog
 import org.splashform.appUtils.MessageDialog
 import org.splashform.workbenchUi.CentredText
 import org.splashform.terminologyUi.KnowledgeKind
@@ -31,8 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -47,51 +42,18 @@ import org.splashform.archetypeLibrary.ArchLibArchetype
 import org.splashform.workbenchUi.TreeItem
 import androidx.compose.foundation.ContextMenuItem
 import kotlinx.coroutines.launch
-import org.splashform.bmmCompiler.BmmEnv
 import org.splashform.grammarUtils.Logger
-import org.splashform.grammarUtils.LoggerConfig
 import org.splashform.workbenchUi.ConsoleFrame
 import org.splashform.workbenchUi.MiniTabs
 import org.splashform.workbenchUi.HorizontalSplitPane
 import org.splashform.workbenchUi.SearchField
 import org.splashform.workbenchUi.ToolButton
 import org.splashform.workbenchUi.TreeView
-import org.splashform.workbenchUi.teeLoggerTo
 
-/**
- * Archetype workbench: a desktop (Compose Multiplatform) browser of archetype libraries, each in
- * a window of its own. Usage: `ArchetypeWorkbenchGui [--cfg <config file>] [--bmm-cfg <BMM config
- * file>] [<library name or root directory>]`; the config file is [AwbConfig.DEFAULT_FILE] if not
- * given, and the BMM config file (of the reference models) [BmmEnv.DEFAULT_CONFIG_FILE]. The
- * windows open when the workbench last ended are opened again, and one showing the library given,
- * if not shown by one of those; if none, one showing the current library of the config, if any.
- */
-fun main(args: Array<String>) {
-    val options = mapOf(CFG_OPTION to optionValue(args, CFG_OPTION), BMM_CFG_OPTION to optionValue(args, BMM_CFG_OPTION))
-    val config = AwbConfig(options[CFG_OPTION]?.let { it -> File(it) } ?: AwbConfig.DEFAULT_FILE)
-    val bmmConfigFile = options[BMM_CFG_OPTION]?.let { it -> File(it) } ?: BmmEnv.DEFAULT_CONFIG_FILE
-    LoggerConfig.autoDetect(config.loggingLevel)
-    val optionIndexes = listOf(CFG_OPTION, BMM_CFG_OPTION).map { it -> args.indexOf(it) }.filter { it -> it >= 0 }.flatMap { it -> listOf(it, it + 1) }
-    val initialLibrary = args.filterIndexed { i, _ -> i !in optionIndexes }.firstOrNull()
-    application {
-        val appScope = rememberCoroutineScope()
-        val app = remember {
-            AwbApp(config, bmmConfigFile, appScope, onExit = { exitApplication() }).also { it ->
-                // the log also goes to the consoles of the windows, as well as where it is routed above
-                teeLoggerTo { it.windows.map { window -> window.state.console } }
-                it.openInitialWindows(initialLibrary)
-                config.loadError?.let { error -> Logger.error { "Cannot read the config file ${config.file.path}: $error" } }
-            }
-        }
-        val icon = remember { Platform.appIcon() }
-        app.windows.forEach { it -> key(it) { AwbWindowView(app, it, icon) } }
-    }
-}
-
-/** The value of the [option] in [args]; null if none. */
-private fun optionValue(args: Array<String>, option: String): String? {
-    val index = args.indexOf(option)
-    return if (index >= 0) args.getOrNull(index + 1) else null
+/** The Library windows of [app] (each showing an archetype library), with their tool windows; the application's [icon]. */
+@Composable
+fun LibraryWindows(app: AwbApp, icon: Painter) {
+    app.windows.forEach { it -> key(it) { AwbWindowView(app, it, icon) } }
 }
 
 /** The window [awbWindow] of [app]. */
@@ -100,7 +62,7 @@ private fun AwbWindowView(app: AwbApp, awbWindow: AwbWindow, icon: Painter) {
     val state = awbWindow.state
     AppWindowFrame(
         awbWindow,
-        windowTitle(WINDOW_TITLE, awbWindow.libraryName),
+        windowTitle(app.title, awbWindow.libraryName),
         icon,
         onCloseRequest = { app.closeWindow(awbWindow) },
         onFocus = { app.reloadConfigIfChanged() },
@@ -123,7 +85,7 @@ private fun FrameWindowScope.AwbMenuBar(app: AwbApp, awbWindow: AwbWindow) {
     val state = awbWindow.state
     MenuBar {
         Menu("File", mnemonic = 'F') {
-            Item("New window") { app.openWindow(null) }
+            app.host.newWindowItems(this)
             Separator()
             Menu("Open library") {
                 app.config.libraries.keys.forEach { name ->
@@ -135,7 +97,7 @@ private fun FrameWindowScope.AwbMenuBar(app: AwbApp, awbWindow: AwbWindow) {
             Item("Config...") { editConfig(app, state) }
             Separator()
             Item("Close window") { app.closeWindow(awbWindow) }
-            Item("Exit") { app.exit() }
+            Item("Exit") { app.host.requestExit() }
         }
         Menu("View", mnemonic = 'V') {
             LibraryArtefactKind.entries.forEach { kind ->
@@ -165,9 +127,7 @@ private fun FrameWindowScope.AwbMenuBar(app: AwbApp, awbWindow: AwbWindow) {
             Item("TODO/FIXME...", enabled = state.library != null) { state.todoTool.open() }
             Item("ADL 1.4 codes...", enabled = state.library != null) { state.adl14CodesTool.open() }
         }
-        Menu("Help", mnemonic = 'H') {
-            Item("About") { state.isAboutShown = true }
-        }
+        app.host.commonMenus(this)
     }
 }
 
@@ -288,8 +248,6 @@ private fun WindowContent(app: AwbApp, state: LibraryState) {
             StatusBar(state.status, state.isLoading)
         }
         state.libraryAdditionError?.let { it -> MessageDialog("Cannot add the library", it) { state.libraryAdditionError = null } }
-        if (state.isAboutShown)
-            AboutDialog { state.isAboutShown = false }
     }
 }
 
@@ -436,12 +394,8 @@ private fun LibraryChoice(app: AwbApp, state: LibraryState, modifier: Modifier =
     }
 }
 
-private const val WINDOW_TITLE: String = "Archetype Workbench"
-
 /** The title and text of the About dialog, with the SPLASH logo of [ABOUT_LOGO_SIZE] dp. */
 private const val ABOUT_LOGO_SIZE: Int = 96
 private const val SEARCH_WIDTH: Int = 360
 
-private const val CFG_OPTION: String = "--cfg"
-private const val BMM_CFG_OPTION: String = "--bmm-cfg"
 private const val TREE_WIDTH: Int = 380

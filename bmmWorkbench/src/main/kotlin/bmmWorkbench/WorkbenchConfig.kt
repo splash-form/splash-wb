@@ -7,24 +7,30 @@ import java.io.File
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.splashform.appUtils.ConfigSection
 import org.splashform.appUtils.JsonConfigFile
+import org.splashform.appUtils.PlainConfigFile
 import org.splashform.appUtils.WindowConfig
 import org.splashform.appUtils.windowConfigs
 import org.splashform.appUtils.windowConfigsJson
-import org.splashform.bmmCompiler.BmmEnv
+import org.splashform.grammarUtils.config.SplashConfig
 
 /** A publishing job of the config: the job [name] of [kind]. */
 data class JobId(val kind: PublisherKind, val name: String)
 
 /**
- * The config of the workbench, kept over sessions in the JSON [file] (see [DEFAULT_FILE]):
- * the logging level; the BMM repositories ("reference models") that can be loaded, by tag, and
- * the one loaded last; and the publishing jobs, by kind and name, each publishing one of those
- * repositories, by tag (its `source`); and the windows open when the workbench last ended (each
- * by the tag of its reference model). Other contents of the file (other keys, kinds of jobs not
- * known) are kept as they are when it is saved (see [JsonConfigFile]).
+ * The config of the Model windows (the BMM workbench): a section of the config file of the SPLASH
+ * tools ([configFile], see [SplashConfig]): the BMM repositories ("reference models") that can be
+ * loaded, by tag, and the one loaded last; the language of the texts shown; and, in its member
+ * [MODELS], the windows open when the application last ended (each by the tag of its reference
+ * model) and the publishing jobs, by kind and name, each publishing one of those repositories, by
+ * tag (its `source`). Other contents (other members of [MODELS], kinds of jobs not known) are kept
+ * as they are when the file is saved.
  */
-class WorkbenchConfig(file: File) : JsonConfigFile(file) {
+class WorkbenchConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
+
+    /** The config of the Model windows on its own, in [file] (e.g. for tests). */
+    constructor(file: File) : this(PlainConfigFile(file))
 
     /** Root directories of the BMM repositories that can be loaded, by tag, in order. */
     var referenceModels: Map<String, String> by mutableStateOf(emptyMap())
@@ -48,13 +54,16 @@ class WorkbenchConfig(file: File) : JsonConfigFile(file) {
     val currentReferenceModelPath: String?
         get() = currentReferenceModel?.let { it -> referenceModels[it] }
 
-    override val knownMembers: Set<String> = setOf(REFERENCE_MODELS, CURRENT_REFERENCE_MODEL, LANGUAGE, PUBLISHING_PROFILES, WINDOWS)
+    override val knownMembers: Set<String> = setOf(REFERENCE_MODELS, CURRENT_REFERENCE_MODEL, LANGUAGE, MODELS)
 
     /** Members of the publishing profiles of the file that are not of a known [PublisherKind], kept as they are. */
     private var otherProfiles: Map<String, JsonElement> = emptyMap()
 
+    /** Members of [MODELS] not known here, kept as they are. */
+    private var otherModelsMembers: Map<String, JsonElement> = emptyMap()
+
     init {
-        load()
+        attach()
     }
 
     // ---- Reference models ----
@@ -104,8 +113,10 @@ class WorkbenchConfig(file: File) : JsonConfigFile(file) {
             ?: emptyMap()
         currentReferenceModel = (root[CURRENT_REFERENCE_MODEL] as? JsonPrimitive)?.content?.takeIf { it -> it in referenceModels }
         language = (root[LANGUAGE] as? JsonPrimitive)?.content?.takeIf { it -> it.isNotBlank() }
-        windows = windowConfigs(root[WINDOWS], REFERENCE_MODEL, WorkbenchApp.DEFAULT_WIDTH, WorkbenchApp.DEFAULT_HEIGHT)
-        val profiles = root[PUBLISHING_PROFILES] as? JsonObject ?: JsonObject(emptyMap())
+        val models = objectMember(root, MODELS)
+        windows = windowConfigs(models[WINDOWS], REFERENCE_MODEL, WorkbenchApp.DEFAULT_WIDTH, WorkbenchApp.DEFAULT_HEIGHT)
+        otherModelsMembers = models.filterKeys { it -> it != WINDOWS && it != PUBLISHING_PROFILES }
+        val profiles = models[PUBLISHING_PROFILES] as? JsonObject ?: JsonObject(emptyMap())
         jobs = profiles.mapNotNull { (key, value) ->
             val kind = PublisherKind.withKey(key)
             val kindJobs = value as? JsonObject
@@ -139,25 +150,26 @@ class WorkbenchConfig(file: File) : JsonConfigFile(file) {
         members[REFERENCE_MODELS] = JsonObject(referenceModels.mapValues { it -> JsonPrimitive(it.value) })
         currentReferenceModel?.let { it -> members[CURRENT_REFERENCE_MODEL] = JsonPrimitive(it) }
         language?.let { it -> members[LANGUAGE] = JsonPrimitive(it) }
+        val models = linkedMapOf<String, JsonElement>()
         if (windows.isNotEmpty())
-            members[WINDOWS] = windowConfigsJson(windows, REFERENCE_MODEL)
+            models[WINDOWS] = windowConfigsJson(windows, REFERENCE_MODEL)
         val profiles = linkedMapOf<String, JsonElement>()
         PublisherKind.entries.forEach { kind ->
             jobs[kind]?.let { it -> profiles[kind.key] = JsonObject(it.mapValues { job -> JsonObject(job.value) }) }
         }
         profiles.putAll(otherProfiles)
-        members[PUBLISHING_PROFILES] = JsonObject(profiles)
+        models[PUBLISHING_PROFILES] = JsonObject(profiles)
+        models.putAll(otherModelsMembers)
+        members[MODELS] = JsonObject(models)
     }
 
     companion object {
-        /** The config file of the workbench: that of the BMM tools, `~/.config/splash/bmmwb.cfg.json`. */
-        val DEFAULT_FILE: File = BmmEnv.DEFAULT_CONFIG_FILE
-
-        const val REFERENCE_MODELS: String = BmmEnv.REFERENCE_MODELS
-        const val CURRENT_REFERENCE_MODEL: String = "current_reference_model"
-        const val LANGUAGE: String = "language"
-        const val PUBLISHING_PROFILES: String = "publishing_profiles"
-        const val WINDOWS: String = "windows"
+        const val REFERENCE_MODELS: String = SplashConfig.REFERENCE_MODELS
+        const val CURRENT_REFERENCE_MODEL: String = SplashConfig.CURRENT_REFERENCE_MODEL
+        const val LANGUAGE: String = SplashConfig.LANGUAGE
+        const val MODELS: String = SplashConfig.MODELS
+        const val PUBLISHING_PROFILES: String = SplashConfig.PUBLISHING_PROFILES
+        const val WINDOWS: String = SplashConfig.WINDOWS
 
         private const val REFERENCE_MODEL: String = "reference_model"
     }

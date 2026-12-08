@@ -79,9 +79,6 @@ class LibraryState(app: AwbApp) {
     /** Why the library chosen to be added to the config could not be (see [AwbApp.addLibrary]), shown until dismissed; null if none. */
     var libraryAdditionError: String? by mutableStateOf(null)
 
-    /** True while the About dialog is shown. */
-    var isAboutShown: Boolean by mutableStateOf(false)
-
     // ---- Tree ----
 
     var treeMode: LibraryTreeMode by mutableStateOf(LibraryTreeMode.SEMANTIC)

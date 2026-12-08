@@ -30,7 +30,7 @@ class WorkbenchConfigTest {
     @BeforeTest
     fun createDirectory() {
         directory = Files.createTempDirectory("bmmwb-cfg").toFile()
-        file = File(directory, "splash/bmmwb.cfg.json")
+        file = File(directory, "splash/splash-wb.cfg.json")
     }
 
     @AfterTest
@@ -49,13 +49,15 @@ class WorkbenchConfigTest {
               "logging-level": "trace",
               "reference_models": { "splash": "/a/splash-bmm", "openehr": "/a/openehr-bmm" },
               "current_reference_model": "openehr",
-              "publishing_profiles": {
-                "antora_publisher": {
-                  "splash-doc": { "source": splash, "output": "/a/doc", "bmml-gen": true, "compiler-reporting-level": warn },
-                  "openehr-doc": { "source_dir": "/a/openehr-bmm", "output_dir": "/a/oe-doc", "nav-gen": true }
-                },
-                "ikm_publisher": {
-                  "karolinska": { "source": "/a/openehr-bmm", "output": "/a/owl", "compiler-reporting-level": error }
+              "models": {
+                "publishing_profiles": {
+                  "antora_publisher": {
+                    "splash-doc": { "source": splash, "output": "/a/doc", "bmml-gen": true, "compiler-reporting-level": warn },
+                    "openehr-doc": { "source_dir": "/a/openehr-bmm", "output_dir": "/a/oe-doc", "nav-gen": true }
+                  },
+                  "ikm_publisher": {
+                    "karolinska": { "source": "/a/openehr-bmm", "output": "/a/owl", "compiler-reporting-level": error }
+                  }
                 }
               }
             }
@@ -63,7 +65,7 @@ class WorkbenchConfigTest {
         )
         val config = WorkbenchConfig(file)
         assertNull(config.loadError)
-        assertEquals(LogLevel.TRACE, config.loggingLevel)
+        assertEquals(LogLevel.TRACE, config.configFile.loggingLevel)
         assertEquals(listOf("splash", "openehr"), config.referenceModels.keys.toList())
         assertEquals("/a/openehr-bmm", config.currentReferenceModelPath)
         assertEquals(listOf("splash-doc", "openehr-doc"), config.jobs[PublisherKind.ANTORA]?.keys?.toList())
@@ -89,9 +91,12 @@ class WorkbenchConfigTest {
               "reference_models": { "splash": "/a/splash-bmm" },
               "current_reference_model": "splash",
               "window": { "width": 1200 },
-              "publishing_profiles": {
-                "antora_publisher": { "doc": { "source": "/a/splash-bmm", "output": "/a/doc", "colour": "blue" } },
-                "other_publisher": { "x": { "y": 1 } }
+              "models": {
+                "publishing_profiles": {
+                  "antora_publisher": { "doc": { "source": "/a/splash-bmm", "output": "/a/doc", "colour": "blue" } },
+                  "other_publisher": { "x": { "y": 1 } }
+                },
+                "kept": true
               }
             }
             """.trimIndent()
@@ -102,7 +107,8 @@ class WorkbenchConfigTest {
 
         val saved = Json.parseToJsonElement(file.readText()).jsonObject
         assertEquals(JsonPrimitive(1200), saved["window"]?.jsonObject?.get("width"))
-        val profiles = assertNotNull(saved["publishing_profiles"]?.jsonObject)
+        assertEquals(JsonPrimitive(true), saved["models"]?.jsonObject?.get("kept"))
+        val profiles = assertNotNull(saved["models"]?.jsonObject?.get("publishing_profiles")?.jsonObject)
         assertTrue("other_publisher" in profiles)
         assertEquals(JsonPrimitive("blue"), profiles["antora_publisher"]?.jsonObject?.get("doc")?.jsonObject?.get("colour"))
 
@@ -158,7 +164,7 @@ class WorkbenchConfigTest {
         config.removeJob(job)
         assertNull(config.jobSettings(job))
         assertNull(config.save())
-        val profiles = Json.parseToJsonElement(file.readText()).jsonObject["publishing_profiles"]?.jsonObject
+        val profiles = Json.parseToJsonElement(file.readText()).jsonObject["models"]?.jsonObject?.get("publishing_profiles")?.jsonObject
         assertEquals(JsonObject(emptyMap()), profiles?.get("antora_publisher"))
     }
 

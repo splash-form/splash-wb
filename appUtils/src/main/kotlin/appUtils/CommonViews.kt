@@ -1,6 +1,5 @@
 package org.splashform.appUtils
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +13,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -89,22 +87,9 @@ fun MessageDialog(title: String, text: String, onDismiss: () -> Unit) {
     )
 }
 
-/** The About dialog of the SPLASH WorkBench, with the SPLASH logo; [onDismiss] once dismissed. */
-@Composable
-fun AboutDialog(onDismiss: () -> Unit) {
-    val logo = remember { Platform.appIcon() }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
-        icon = { Image(logo, contentDescription = "SPLASH logo", modifier = Modifier.size(ABOUT_LOGO_SIZE.dp)) },
-        title = { Text(PRODUCT_NAME) },
-        text = { Text(ABOUT_TEXT) }
-    )
-}
-
 /** The name of the application, in window titles, the About dialog, etc. */
 const val PRODUCT_NAME: String = "SPLASH WorkBench"
 
 /** The text of the About dialog, with the SPLASH logo of [ABOUT_LOGO_SIZE] dp. */
-private const val ABOUT_TEXT: String = "A modelling tool for working with archetypes, templates, and terminology.\n\n(c) 2025- Ars Semantica, UK"
-private const val ABOUT_LOGO_SIZE: Int = 96
+internal const val ABOUT_TEXT: String = "A modelling tool for working with archetypes, templates, and terminology.\n\n(c) 2025- Ars Semantica, UK"
+internal const val ABOUT_LOGO_SIZE: Int = 96

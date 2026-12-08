@@ -16,7 +16,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The config of the archetype workbench, in a file shared with the command-line tool. */
+/** The config of the Library windows (the archetype workbench), a section of the config file of the SPLASH tools, shared with the command-line tool. */
 class AwbConfigTest {
 
     private lateinit var directory: File
@@ -33,7 +33,7 @@ class AwbConfigTest {
 
     @Test
     fun theOutputSettingsHaveTheirDefaultsAndAreSaved() {
-        val file = File(directory, "awb.cfg.json")
+        val file = File(directory, "splash-wb.cfg.json")
         val config = AwbConfig(file)
         assertEquals(OutputSettings(), config.outputs)
         assertEquals(setOf(ExportOutput.ADL2_DIFF, ExportOutput.ADL2_OPT, ExportOutput.ADL2_OPT_RM, ExportOutput.JSON_DIFF,
@@ -51,7 +51,7 @@ class AwbConfigTest {
 
     @Test
     fun theIdCodingShownIsSaved() {
-        val file = File(directory, "awb.cfg.json")
+        val file = File(directory, "splash-wb.cfg.json")
         val config = AwbConfig(file)
         // ADL 2 by default
         assertTrue(!config.isAdl14IdCoding)
@@ -63,8 +63,8 @@ class AwbConfigTest {
 
     @Test
     fun outputSettingsNotValidHaveTheirDefaults() {
-        val file = File(directory, "awb.cfg.json")
-        file.writeText("""{ "outputs": { "exports": ["json_flat", "gone"], "export_coding": "klingon", "kg_ikm": true } }""")
+        val file = File(directory, "splash-wb.cfg.json")
+        file.writeText("""{ "library_windows": { "outputs": { "exports": ["json_flat", "gone"], "export_coding": "klingon", "kg_ikm": true } } }""")
         val outputs = AwbConfig(file).outputs
         assertEquals(setOf(ExportOutput.JSON_FLAT), outputs.exports)
         assertEquals(ExportCoding.ORIGINAL, outputs.exportCoding)
@@ -74,17 +74,18 @@ class AwbConfigTest {
 
     @Test
     fun theLibrariesAndWindowsAreReadAndSavedKeepingTheRest() {
-        val file = File(directory, "awb.cfg.json")
+        val file = File(directory, "splash-wb.cfg.json")
         file.writeText(
             """
             {
               "reference_models": { "openehr": "/rm/openehr" },
-              "repository": {
+              "libraries": {
                 "locations": { "ref": "/libraries/ref", "ckm": "/libraries/ckm" },
                 "current_library_name": "ckm",
                 "other": 1
               },
-              "namespaces": { "oe": "org.openehr" }
+              "library_windows": { "kept": true },
+              "archetype_tools": { "general": { "namespaces": { "oe": "org.openehr" } } }
             }
             """.trimIndent()
         )
@@ -102,15 +103,15 @@ class AwbConfigTest {
         assertEquals(config.windows, saved.windows)
         val text = file.readText()
         // the members not known are kept
-        assertTrue("reference_models" in text && "namespaces" in text && "\"other\"" in text, text)
+        assertTrue("reference_models" in text && "namespaces" in text && "\"other\"" in text && "\"kept\"" in text, text)
     }
 
     @Test
     fun aFileChangedSinceReadIsNotOverwritten() {
-        val file = File(directory, "awb.cfg.json")
-        file.writeText("{ \"repository\": { \"locations\": {} } }")
+        val file = File(directory, "splash-wb.cfg.json")
+        file.writeText("{ \"libraries\": { \"locations\": {} } }")
         val config = AwbConfig(file)
-        file.writeText("{ \"repository\": { \"locations\": { \"a\": \"/a\" } } }")
+        file.writeText("{ \"libraries\": { \"locations\": { \"a\": \"/a\" } } }")
         file.setLastModified(file.lastModified() + 2000)
         assertNotNull(config.save())
         assertTrue(config.reloadIfChanged())
@@ -119,7 +120,7 @@ class AwbConfigTest {
 
     @Test
     fun aFileNotReadIsNotOverwritten() {
-        val file = File(directory, "awb.cfg.json")
+        val file = File(directory, "splash-wb.cfg.json")
         file.writeText("{ \"repository\": ")
         val config = AwbConfig(file)
         assertNotNull(config.loadError)

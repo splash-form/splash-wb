@@ -35,24 +35,48 @@ Modules:
   (`SettingRow`, `Note`, `ProgressLine`, `ResultLines`); `ResourceSelector` (the drop down of the
   libraries or reference models, marking those shown in other windows); `Platform` (`appIcon`,
   `openInEditor`, `showInFileManager`, `chooseDirectory`, with the `xdg-open` and D-Bus fallbacks);
-  `WorkbenchTheme`, `StatusBar`, `Confirmation`/`ConfirmationDialog`, `MessageDialog`,
-  `AboutDialog`, `PRODUCT_NAME` ("SPLASH WorkBench"). The SPLASH logo is in its resources
+  `AppHost`/`WindowKind`/`SingleKindHost` (the host of the kinds of windows, see `app`),
+  `AboutWindow`, `WorkbenchTheme`, `StatusBar`, `Confirmation`/`ConfirmationDialog`,
+  `MessageDialog`, `PRODUCT_NAME` ("SPLASH WorkBench"). The SPLASH logo is in its resources
   (`icons/app/splash-logo.png`);
 * `bmmUi`: the BMM views shared by the workbenches (icons, class closure trees);
 * `terminologyUi`: the views of the terminology and units repositories;
-* `bmmWorkbench`: the BMM workbench;
-* `awbGui`: the archetype workbench.
+* `bmmWorkbench`: the Model windows (the BMM workbench), a library of the app (`WorkbenchApp`,
+  `ModelWindows`);
+* `awbGui`: the Library windows (the archetype workbench), a library of the app (`AwbApp`,
+  `LibraryWindows`);
+* `app`: the application, `org.splashform.wb` (Task22, Phase 3): `main` (`SplashWorkBench`), the
+  host of the kinds of windows (`SplashWbApp`, an `AppHost`: one coroutine scope, one
+  `compilerLock` for the BMM and archetype compilers, which share the reference models of
+  `BmmEnv`; the window count over all kinds; exit, once each kind has had the user confirm
+  dropping unsaved work), the Home window (the reference models and libraries of the configs, to
+  open), and its config `SplashWbConfig`: the config file of all the SPLASH tools,
+  `~/.config/splash/splash-wb.cfg.json` (layout: `SplashConfig` of grammar-tools; also read by the
+  command-line tools), made from the config files of earlier versions (`bmmwb.cfg.json`,
+  `awb.cfg.json`) on the first start (`SplashConfig.migrateIfNeeded`): the logging level, the Home
+  window (`home`), and a section (`ConfigSection` of `appUtils`) per kind (`WindowKind`):
+  `WorkbenchConfig` for `WorkbenchApp` "Model" (`reference_models`, `current_reference_model`,
+  `language`, and `models`: `windows`, `publishing_profiles`) and `AwbConfig` for `AwbApp`
+  "Library" (`libraries`, `display_id_coding`, and `library_windows`: `windows`, `outputs`); the
+  other members (`terminology`, `units`, `archetype_tools`, ...) kept as they are. Saving or
+  reading a section saves or reads the whole file. Every
+  main window has the shared File items (New Model window, New Library window, Home), Exit, and the
+  Window (the windows open) and Help (About, a window) menus; titles are
+  `SPLASH WorkBench - <kind>: <resource>` (`windowTitle`). Closing the last window of the app ends
+  it; the windows are opened again next time, Home too if it was open, or if there are none.
+  Packaged by Compose `nativeDistributions` (`packageName` `splash-wb`).
 
-The plan (Task22, `.claude/Task22.md`) is one app, Splash-WB, with a window kind each for models,
-archetype libraries and knowledge resources; its delivery is Task21 (amm-tools'
-`.claude/Task21.md`).
+The plan (Task22, `.claude/Task22.md`): one app, Splash-WB, with a window kind each for models,
+archetype libraries and knowledge resources (the last in Phase 4); its delivery is Task21
+(amm-tools' `.claude/Task21.md`).
 
 ## Build Commands
 
 ```bash
 ./gradlew build                 # Build and test all modules (and the included builds they use)
-./gradlew :bmmWorkbench:run     # the BMM workbench
-./gradlew :awbGui:run           # the archetype workbench
+./gradlew :app:run              # the SPLASH WorkBench
+./gradlew :app:run --args="--cfg <config file>"
+                                # with a config file other than ~/.config/splash/splash-wb.cfg.json
 ```
 
 Compose needs Google's Maven repository (AndroidX dependencies), declared in `settings.gradle.kts`.
@@ -62,10 +86,7 @@ The JVM toolchain (17) and the common dependencies are set by `convention.build-
 
 ## BMM workbench (`bmmWorkbench`) and the shared UI modules
 
-`bmmWorkbench` is a desktop GUI (Compose Multiplatform) for browsing a BMM repository:
-```
-./gradlew :bmmWorkbench:run --args="<BMM repository root>"   # no argument: reload the last repository
-```
+`bmmWorkbench` is the Model windows of the app, for browsing a BMM repository, one per window.
 The UI components not specific to BMM (lazy `TreeView`/`TreeSource`, `TabbedPane`, `MiniTabs`,
 `HorizontalSplitPane`, `TableView`, `CodeEditor` (with `CodePalette`, the colours of the kinds of token of the languages shown, e.g. BMML, cADL), `ConsolePane` (and `ConsoleFrame`, a console that can be pinned under the panes or lie over them), Markdown, icons, the routing of
 `Logger` to consoles, and `PlacedWindow` for windows placed and sized as saved) are in the
@@ -81,7 +102,7 @@ icons in the tools; `bin/make_openehr_icons.py` redraws some of those of openEHR
 holds the rest of the BMM-specific parts. The left panel of the workbench has the tabs Models (the
 tree of the models), Terminology and Units (the knowledge resources, from `terminologyUi`), and its
 tool bar a Language selector (the language of the terminologies' texts, `language` in
-`bmmwb.cfg.json`). A value constraint of a feature type (`«openehr.setting»`) that refers to a
+the config file). A value constraint of a feature type (`«openehr.setting»`) that refers to a
 value set (or code set) of the terminologies is a link selecting it in the Terminology tree
 (`ClassActions.valueConstraintAction`).
 Compose needs Google's Maven repository (AndroidX dependencies), declared in `settings.gradle.kts`.
@@ -105,9 +126,8 @@ Icons in `icons/knowledge` (the `T` of the terminologies, the `U` of the units, 
 
 ## Archetype workbench (`awbGui`)
 
-`awbGui`: the archetype workbench, a desktop GUI (Compose Multiplatform) browsing archetype
-libraries, one per window:
-`./gradlew :awbGui:run --args="[--cfg <awb.cfg.json>] [--bmm-cfg <bmmwb.cfg.json>] [<library>]"`.
+`awbGui`: the Library windows of the app (the archetype workbench), browsing archetype
+libraries, one per window.
 Its library tree has a tab each for the archetypes and the templates and overlays (each under
 the archetype it specialises, those archetypes shown too), by RM class or by file (`LibraryTreeSource`, `LibraryArtefactKind`); its console is pinned
 under the panes by default, or can lie over them.
@@ -117,7 +137,7 @@ sections with `Adl2Lexer`), in the colours of the BMM workbench (`workbenchUi.Co
 Its Tools menu has a dialog each (Task015) to export a library (`gen/`), write its reports
 (`reports/`), and its knowledge graph and IKM ontologies (`kg/`), each a grid of the outputs
 to tick (`ExportOutput`, `ReportOutput`); the settings, the same for all libraries, are kept in
-the `outputs` member of `awb.cfg.json` (`OutputSettings`), saved on each run. Only the files of
+the `outputs` member of the config file's `library_windows` (`OutputSettings`), saved on each run. Only the files of
 the outputs ticked are written afresh. (`awb` itself does not use these settings yet.)
 Tools > ADL 1.4 conversion..., shown only for a library with an `adl14/` directory, opens a
 window to run the ADL 1.4 converter (`Adl14ToolState`; options: convert the `.oet` templates,
@@ -150,8 +170,8 @@ selecting the archetype, template or overlay it refers to in the library tree.
 The Id-coding button (top right, by Language) shows all codes (definition tree, terminology,
 paths, flat/OPT/definition source texts) in ADL 2 coding or ADL 1.4 coding (`CodeDisplay`: the
 ADL 1.4 codes recorded by the shredder, else `Adl2TermCodeTools.adl2CodeToAdl14Code`), in all
-windows, kept in `awb.cfg.json` (`display_id_coding`).
-Its menus are File, View, Library, Tools and Help (About). The tabs of an artefact's page have
+windows, kept in the config file (`display_id_coding`).
+Its menus are File, View, Library, Tools, then the app's Window and Help. The tabs of an artefact's page have
 icons (`icons/tabs`, some derived from the openEHR BMM icons, see its `NOTICE.txt`); those of
 Validity and Conversion are red or yellow when their messages have errors or warnings.
 Tools > ADL 1.4 codes... opens a window, kept on top, of the ADL 2 codes of the artefact selected
@@ -162,6 +182,6 @@ resources, the terminology and units repositories, as in the BMM workbench (`ter
 bmm-tools, Task20): their trees and search, the resources opened among the archetype tabs, the
 terminologies' texts in the language of the Language selector (which offers the terminologies'
 languages when a resource's tab is selected), else `en`.
-File > Config... opens `awb.cfg.json` in the editor of the platform (as the BMM workbench's
+File > Config... opens the config file in the editor of the platform (as the Model windows'
 File > Config...), read again when a window is next focused.
 Compose needs Google's Maven repository (AndroidX dependencies), declared in `settings.gradle.kts`.

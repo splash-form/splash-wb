@@ -1,0 +1,149 @@
+@file:JvmName("SplashWorkBench")
+
+package org.splashform.wb
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.MenuBar
+import androidx.compose.ui.window.application
+import java.io.File
+import org.splashform.appUtils.AboutWindow
+import org.splashform.appUtils.AppWindowFrame
+import org.splashform.appUtils.PRODUCT_NAME
+import org.splashform.appUtils.Platform
+import org.splashform.awbGui.LibraryWindows
+import org.splashform.bmmWorkbench.ModelWindows
+import org.splashform.grammarUtils.Logger
+import org.splashform.grammarUtils.LoggerConfig
+import org.splashform.grammarUtils.config.SplashConfig
+import org.splashform.workbenchUi.teeLoggerTo
+
+/**
+ * The SPLASH WorkBench: the desktop application of the SPLASH tools. Usage:
+ * `SplashWorkBench [--cfg <config file>]`, the config file being that of the SPLASH tools,
+ * `~/.config/splash/splash-wb.cfg.json` ([SplashConfig]), if not given; if there is none yet, it is
+ * made from the config files of earlier versions (`bmmwb.cfg.json`, `awb.cfg.json`). The windows
+ * open when the application last ended are opened again; if there were none, the Home window.
+ */
+fun main(args: Array<String>) {
+    val configFile = optionValue(args, CFG_OPTION)?.let { it -> File(it) } ?: SplashWbConfig.DEFAULT_FILE
+    val migration = if (configFile == SplashWbConfig.DEFAULT_FILE) SplashConfig.migrateIfNeeded() else null
+    val config = SplashWbConfig(configFile)
+    LoggerConfig.autoDetect(config.loggingLevel)
+    migration?.let { it -> Logger.warn { it } }
+    application {
+        val appScope = rememberCoroutineScope()
+        val app = remember {
+            SplashWbApp(config, appScope, onExit = { exitApplication() }).also { it ->
+                // the log also goes to the consoles of the windows, as well as where it is routed above
+                teeLoggerTo { it.consoles }
+                it.openInitialWindows()
+            }
+        }
+        val icon = remember { Platform.appIcon() }
+        ModelWindows(app.models, icon)
+        LibraryWindows(app.libraries, icon)
+        if (app.isHomeOpen)
+            HomeWindowView(app, icon)
+        if (app.isAboutShown)
+            AboutWindow { app.isAboutShown = false }
+    }
+}
+
+/** The value of the [option] in [args]; null if none. */
+private fun optionValue(args: Array<String>, option: String): String? {
+    val index = args.indexOf(option)
+    return if (index >= 0) args.getOrNull(index + 1) else null
+}
+
+// ---- Home ----
+
+/** The Home window of [app]: the reference models and the archetype libraries, to open in windows. */
+@Composable
+private fun HomeWindowView(app: SplashWbApp, icon: Painter) {
+    AppWindowFrame(
+        app.home,
+        PRODUCT_NAME,
+        icon,
+        onCloseRequest = { app.closeHome() },
+        onFocus = { app.reloadConfigsIfChanged() },
+        onShown = {},
+        menuBar = {
+            MenuBar {
+                Menu("File", mnemonic = 'F') {
+                    app.newWindowItems(this)
+                    Separator()
+                    Item("Close window") { app.closeHome() }
+                    Item("Exit") { app.requestExit() }
+                }
+                app.commonMenus(this)
+            }
+        }
+    ) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    val logo = remember { Platform.appIcon() }
+                    Image(logo, contentDescription = "SPLASH logo", modifier = Modifier.size(LOGO_SIZE.dp))
+                    Text(PRODUCT_NAME, style = MaterialTheme.typography.headlineMedium)
+                }
+                HorizontalDivider()
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    HomeList(
+                        "Models",
+                        app.models.config.referenceModels.toList(),
+                        "No reference models in ${app.models.config.file.path}",
+                        Modifier.weight(1f)
+                    ) { it -> app.models.showReferenceModel(it) }
+                    HomeList(
+                        "Libraries",
+                        app.libraries.config.libraries.toList(),
+                        "No archetype libraries in ${app.libraries.config.file.path}",
+                        Modifier.weight(1f)
+                    ) { it -> app.libraries.openWindow(it) }
+                }
+            }
+        }
+    }
+}
+
+/** A list titled [title] of [items] (name and path), each opened by [onOpen] on a click; [emptyText] if none. */
+@Composable
+private fun HomeList(title: String, items: List<Pair<String, String>>, emptyText: String, modifier: Modifier, onOpen: (String) -> Unit) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        if (items.isEmpty())
+            Text(emptyText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        items.forEach { (name, path) ->
+            Column(Modifier.fillMaxWidth().clickable { onOpen(name) }.padding(vertical = 4.dp)) {
+                Text(name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                Text(path, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+private const val CFG_OPTION: String = "--cfg"
+private const val LOGO_SIZE: Int = 56

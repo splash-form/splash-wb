@@ -1,6 +1,7 @@
 import org.gradle.internal.extensions.core.extra
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
+// The Model windows of the SPLASH WorkBench (the BMM workbench): BMM repositories, each in a
+// window of its own, and the publishing jobs; a library of the app.
 plugins {
     kotlin("jvm")
     id("convention.build-convention")
@@ -32,21 +33,4 @@ dependencies {
     implementation("org.splashform:grammarUtils:$grammarToolsVersion")
 
     testImplementation(kotlin("test"))
-}
-
-compose.desktop {
-    application {
-        // BmmWorkbench.kt declares `@file:JvmName("BmmWorkbench")`
-        mainClass = "org.splashform.bmmWorkbench.BmmWorkbench"
-
-        nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.Dmg, TargetFormat.Msi)
-            packageName = "bmm-workbench"
-            packageVersion = "1.0.0"
-            linux {
-                // the SPLASH logo (splash-media images-src/logo/splash-logo4.png), squared on its own background
-                iconFile.set(rootProject.file("appUtils/src/main/resources/icons/app/splash-logo.png"))
-            }
-        }
-    }
 }

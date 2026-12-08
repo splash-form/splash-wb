@@ -1,6 +1,9 @@
 package org.splashform.bmmWorkbench
 
+import org.splashform.appUtils.AppHost
 import org.splashform.appUtils.AppWindow
+import org.splashform.appUtils.SingleKindHost
+import org.splashform.appUtils.WindowKind
 import org.splashform.appUtils.Confirmation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -12,7 +15,6 @@ import java.io.File
 import java.util.prefs.Preferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.splashform.bmmCompiler.BmmEnv
@@ -21,23 +23,32 @@ import org.splashform.grammarUtils.Logger
 import org.splashform.workbenchUi.WindowPlacement
 
 /**
- * The BMM workbench application: its [config], its [windows], each showing a BMM repository
- * (not the same one as another window), and the [publishState] of the window of the publishing
- * jobs. Each reference model of the [config] has a [BmmRepository] in the [BmmEnv] from the
- * start, compiled only once shown. The BMM compiler is used by one window or publishing job at a
- * time (see [useCompiler]). Work that outlives the windows starting it is done in [scope]; the
- * application ends by [onExit].
+ * The Model windows of the SPLASH WorkBench (the BMM workbench), hosted by [host]: their
+ * [config], their [windows], each showing a BMM repository (not the same one as another window),
+ * and the [publishState] of the window of the publishing jobs. Each reference model of the
+ * [config] has a [BmmRepository] in the [BmmEnv] from the start, compiled only once shown. The BMM
+ * compiler is used by one window or publishing job at a time, and not at the same time as the
+ * archetype compiler (see [useCompiler]).
  */
-class WorkbenchApp(config: WorkbenchConfig, scope: CoroutineScope, onExit: () -> Unit) {
+class WorkbenchApp(config: WorkbenchConfig, host: AppHost) : WindowKind {
+
+    /** The Model windows on their own (e.g. for tests), the application ending by [onExit]. */
+    constructor(config: WorkbenchConfig, scope: CoroutineScope, onExit: () -> Unit) : this(config, SingleKindHost(scope, onExit)) {
+        (host as SingleKindHost).kind = this
+    }
 
     val config: WorkbenchConfig = config
 
-    val scope: CoroutineScope = scope
+    val host: AppHost = host
 
-    private val onExit: () -> Unit = onExit
+    /** Work that outlives the windows starting it is done in this scope (the application's). */
+    val scope: CoroutineScope
+        get() = host.scope
+
+    override val title: String = "Model"
 
     /** The windows open, in the order opened. */
-    val windows: MutableList<WorkbenchWindow> = mutableStateListOf()
+    override val windows: MutableList<WorkbenchWindow> = mutableStateListOf()
 
     /** The window focused last, if any. */
     var focusedWindow: WorkbenchWindow? = null
@@ -52,8 +63,6 @@ class WorkbenchApp(config: WorkbenchConfig, scope: CoroutineScope, onExit: () ->
 
     val publishState: PublishState = PublishState(this, scope)
 
-    private val compilerLock: Mutex = Mutex()
-
     init {
         registerRepositories()
     }
@@ -67,10 +76,23 @@ class WorkbenchApp(config: WorkbenchConfig, scope: CoroutineScope, onExit: () ->
      * none.
      */
     fun openInitialWindows(initialPath: String?) {
-        config.windows.filter { it -> it.resource in config.referenceModels }.distinctBy { it -> it.resource }
-            .forEach { it -> openWindow(config.referenceModels[it.resource], it.placement) }
+        openSavedWindows()
         if (windows.isEmpty())
             openWindow(initialPath?.let { it -> File(it).canonicalPath } ?: initialRepositoryPath)
+    }
+
+    /** Open the windows open when the application last ended (see [WorkbenchConfig.windows]). */
+    override fun openSavedWindows() {
+        config.windows.filter { it -> it.resource in config.referenceModels }.distinctBy { it -> it.resource }
+            .forEach { it -> openWindow(config.referenceModels[it.resource], it.placement) }
+    }
+
+    /** Show the reference model [tag] (of the config): in the window showing it, brought to the front, if any; else in a new one. */
+    fun showReferenceModel(tag: String) {
+        when (val showing = windows.firstOrNull { it -> it.state.referenceModelTag == tag }) {
+            null -> config.referenceModels[tag]?.let { it -> openWindow(it) }
+            else -> showing.toFront()
+        }
     }
 
     /**
@@ -83,10 +105,14 @@ class WorkbenchApp(config: WorkbenchConfig, scope: CoroutineScope, onExit: () ->
         return window
     }
 
-    /** Close [window] (its edits not saved being dropped); if the last one, end the application. */
+    override fun openNewWindow() {
+        openWindow(null)
+    }
+
+    /** Close [window] (its edits not saved being dropped); if the last window of the application, end it. */
     fun closeWindow(window: WorkbenchWindow) {
         when {
-            windows.size <= 1 -> exit()
+            host.windowCount <= 1 -> host.requestExit()
             else -> {
                 windows.remove(window)
                 if (focusedWindow === window)
@@ -97,29 +123,27 @@ class WorkbenchApp(config: WorkbenchConfig, scope: CoroutineScope, onExit: () ->
     }
 
     /**
-     * End the application from [window], keeping the windows open in the [config], to be opened
-     * again next time; if edits of sources are not saved in some, only once the user has
-     * confirmed in [window].
+     * Have the user confirm dropping the edits of sources not saved, if some windows have any (in
+     * the first of those), then [proceed].
      */
-    fun requestExit(window: WorkbenchWindow) {
+    override fun confirmExit(proceed: () -> Unit) {
         val edited = windows.filter { it -> it.state.hasUnsavedSources }
         when {
-            edited.isEmpty() -> exit()
-            else -> window.state.ask(
+            edited.isEmpty() -> proceed()
+            else -> edited.first().state.ask(
                 Confirmation(
                     "Edited source files are not saved in the windows of:\n" +
                         edited.joinToString("\n") { it -> it.state.referenceModelTag ?: "?" } +
                         "\n\nExit, and drop the edits?",
                     "Exit",
-                    action = { exit() }
+                    action = proceed
                 )
             )
         }
     }
 
-    private fun exit() {
+    override fun shutDown() {
         saveWindows()
-        onExit()
     }
 
     /** The window showing [bmmRepository], other than [except]; null if none. */
@@ -142,7 +166,7 @@ class WorkbenchApp(config: WorkbenchConfig, scope: CoroutineScope, onExit: () ->
      * no other window or publishing job is using it.
      */
     suspend fun <T> useCompiler(action: suspend () -> T): T =
-        compilerLock.withLock {
+        host.compilerLock.withLock {
             isBusy = true
             try {
                 action()

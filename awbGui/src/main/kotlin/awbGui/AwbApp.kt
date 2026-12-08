@@ -1,6 +1,10 @@
 package org.splashform.awbGui
 
+import org.splashform.appUtils.AppHost
 import org.splashform.appUtils.AppWindow
+import org.splashform.appUtils.SingleKindHost
+import org.splashform.appUtils.WindowConfig
+import org.splashform.appUtils.WindowKind
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +16,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.splashform.adl2Common.ArchetypeEnv
 import org.splashform.archetypeLibrary.ArchetypeLibraries
@@ -22,36 +25,41 @@ import org.splashform.grammarUtils.Logger
 import org.splashform.workbenchUi.WindowPlacement
 
 /**
- * The archetype workbench application: its [config], and its [windows], each showing an
- * archetype library (not the same one as another window). The reference models are those of the
- * BMM config file [bmmConfigFile], loaded once at the start (see [awaitReferenceModels]). The
- * archetype compiler (and the libraries of the [ArchetypeEnv]) are used by one window at a time
- * (see [useCompiler]). Work that outlives the windows starting it is done in [scope]; the
- * application ends by [onExit].
+ * The Library windows of the SPLASH WorkBench (the archetype workbench), hosted by [host]: their
+ * [config], and their [windows], each showing an archetype library (not the same one as another
+ * window). The reference models are those of the config file (its `reference_models`), loaded once at
+ * the start (see [awaitReferenceModels]). The archetype compiler (and the libraries of the
+ * [ArchetypeEnv]) are used by one window at a time, and not at the same time as the BMM compiler
+ * (see [useCompiler]).
  */
-class AwbApp(config: AwbConfig, bmmConfigFile: File, scope: CoroutineScope, onExit: () -> Unit) {
+class AwbApp(config: AwbConfig, host: AppHost) : WindowKind {
+
+    /** The Library windows on their own (e.g. for tests), the application ending by [onExit]. */
+    constructor(config: AwbConfig, scope: CoroutineScope, onExit: () -> Unit) : this(config, SingleKindHost(scope, onExit)) {
+        (host as SingleKindHost).kind = this
+    }
 
     val config: AwbConfig = config
 
-    val bmmConfigFile: File = bmmConfigFile
+    val host: AppHost = host
 
-    val scope: CoroutineScope = scope
+    /** Work that outlives the windows starting it is done in this scope (the application's). */
+    val scope: CoroutineScope
+        get() = host.scope
 
-    private val onExit: () -> Unit = onExit
+    override val title: String = "Library"
 
     /** The windows open, in the order opened. */
-    val windows: MutableList<AwbWindow> = mutableStateListOf()
+    override val windows: MutableList<AwbWindow> = mutableStateListOf()
 
     /** True once the reference models are loaded (whether all could be or not). */
     var referenceModelsLoaded: Boolean by mutableStateOf(false)
         private set
 
-    private val compilerLock: Mutex = Mutex()
-
     /** The loading of the reference models, started at once; its problems go to the log. */
     private val referenceModels: Deferred<Unit> = scope.async(Dispatchers.IO) {
-        compilerLock.withLock {
-            ArchetypeEnv.loadReferenceModels(bmmConfigFile).forEach { it -> Logger.warn { it } }
+        host.compilerLock.withLock {
+            ArchetypeEnv.loadReferenceModels(config.file).forEach { it -> Logger.warn { it } }
         }
         referenceModelsLoaded = true
     }
@@ -70,7 +78,7 @@ class AwbApp(config: AwbConfig, bmmConfigFile: File, scope: CoroutineScope, onEx
      * current library of the config, if any, else on none.
      */
     fun openInitialWindows(initialLibrary: String?) {
-        val saved = config.windows.filter { it -> it.resource in config.libraries }.distinctBy { it -> it.resource }
+        val saved = savedWindows()
         saved.forEach { it -> openWindow(it.resource, it.placement) }
         val initialName = initialLibrary?.let { it -> if (it in config.libraries) it else config.nameOf(it) }
         if (initialLibrary != null && initialName == null)
@@ -80,6 +88,13 @@ class AwbApp(config: AwbConfig, bmmConfigFile: File, scope: CoroutineScope, onEx
             windows.isEmpty() -> openWindow(config.currentLibrary)
         }
     }
+
+    /** Open the windows open when the application last ended (see [AwbConfig.windows]). */
+    override fun openSavedWindows() {
+        savedWindows().forEach { it -> openWindow(it.resource, it.placement) }
+    }
+
+    private fun savedWindows(): List<WindowConfig> = config.windows.filter { it -> it.resource in config.libraries }.distinctBy { it -> it.resource }
 
     /**
      * Show the library [name] (of the config) in a window: in the window already showing it, if
@@ -94,10 +109,14 @@ class AwbApp(config: AwbConfig, bmmConfigFile: File, scope: CoroutineScope, onEx
         }
     }
 
-    /** Close [window]; if the last one, end the application. */
+    override fun openNewWindow() {
+        openWindow(null)
+    }
+
+    /** Close [window]; if the last window of the application, end it. */
     fun closeWindow(window: AwbWindow) {
         when {
-            windows.size <= 1 -> exit()
+            host.windowCount <= 1 -> host.requestExit()
             else -> {
                 window.state.close()
                 windows.remove(window)
@@ -106,11 +125,14 @@ class AwbApp(config: AwbConfig, bmmConfigFile: File, scope: CoroutineScope, onEx
         }
     }
 
-    /** End the application, keeping the windows open in the [config], to be opened again next time. */
-    fun exit() {
+    /** Nothing to confirm: the windows have no edits to save. */
+    override fun confirmExit(proceed: () -> Unit) {
+        proceed()
+    }
+
+    override fun shutDown() {
         saveWindows()
         windows.forEach { it -> it.state.close() }
-        onExit()
     }
 
     /** The window showing the library [name], other than [except]; null if none. */
@@ -127,7 +149,7 @@ class AwbApp(config: AwbConfig, bmmConfigFile: File, scope: CoroutineScope, onEx
 
     /** Do [action] with the archetype compiler and libraries, once no other window is using them. */
     suspend fun <T> useCompiler(action: suspend () -> T): T =
-        compilerLock.withLock { action() }
+        host.compilerLock.withLock { action() }
 
     // ---- Config ----
 

@@ -1,5 +1,3 @@
-@file:JvmName("BmmWorkbench")
-
 package org.splashform.bmmWorkbench
 
 import org.splashform.appUtils.DROP_DOWN_ARROW
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -53,10 +50,7 @@ import kotlinx.coroutines.launch
 import org.splashform.bmmModel.metaModel.metaClass.BmmClass
 import org.splashform.bmmModel.metaModel.model.BmmPackageContainer
 import org.splashform.bmmUi.BmmIcons
-import org.splashform.grammarUtils.Logger
-import org.splashform.grammarUtils.LoggerConfig
 import org.splashform.workbenchUi.ConsolePane
-import org.splashform.workbenchUi.teeLoggerTo
 import org.splashform.workbenchUi.HorizontalSplitPane
 import org.splashform.workbenchUi.SearchField
 import org.splashform.workbenchUi.TabbedPane
@@ -64,32 +58,13 @@ import org.splashform.workbenchUi.TreeView
 import org.splashform.workbenchUi.badged
 
 /**
- * BMM workbench: a desktop (Compose Multiplatform) browser of BMM repositories, each in a window
- * of its own. Usage: `BmmWorkbench [--cfg <config file>] [<BMM repository root>]`; the config
- * file is [WorkbenchConfig.DEFAULT_FILE] if not given. The windows open when the workbench last
- * ended are opened again, and only those; if there were none, one showing the repository given,
- * else the current reference model of the config, if there is one.
+ * The Model windows of [app] (each showing a BMM repository), with their tool windows, and the
+ * window of the publishing jobs; the application's [icon].
  */
-fun main(args: Array<String>) {
-    val cfgIndex = args.indexOf(CFG_OPTION)
-    val cfgPath = args.getOrNull(cfgIndex + 1)?.takeIf { it -> cfgIndex >= 0 }
-    val config = WorkbenchConfig(cfgPath?.let { it -> File(it) } ?: WorkbenchConfig.DEFAULT_FILE)
-    LoggerConfig.autoDetect(config.loggingLevel)
-    val initialPath = args.filterIndexed { i, _ -> cfgIndex < 0 || (i != cfgIndex && i != cfgIndex + 1) }.firstOrNull()
-    application {
-        val appScope = rememberCoroutineScope()
-        val app = remember {
-            WorkbenchApp(config, appScope, onExit = { exitApplication() }).also { it ->
-                // the log also goes to the consoles of the windows, as well as where it is routed above
-                teeLoggerTo { it.windows.map { window -> window.state.console } }
-                it.openInitialWindows(initialPath)
-                config.loadError?.let { error -> Logger.error { "Cannot read the config file ${config.file.path}: $error" } }
-            }
-        }
-        val icon = remember { Platform.appIcon() }
-        app.windows.forEach { it -> key(it) { WorkbenchWindowView(app, it, icon) } }
-        PublishWindow(app.publishState, icon)
-    }
+@Composable
+fun ModelWindows(app: WorkbenchApp, icon: Painter) {
+    app.windows.forEach { it -> key(it) { WorkbenchWindowView(app, it, icon) } }
+    PublishWindow(app.publishState, icon)
 }
 
 /** The window [workbenchWindow] of [app]. */
@@ -99,7 +74,7 @@ private fun WorkbenchWindowView(app: WorkbenchApp, workbenchWindow: WorkbenchWin
     val scope = rememberCoroutineScope()
     AppWindowFrame(
         workbenchWindow,
-        windowTitle(WINDOW_TITLE, state.referenceModelTag),
+        windowTitle(app.title, state.referenceModelTag),
         icon,
         onCloseRequest = { closeWindow(app, workbenchWindow) },
         onFocus = {
@@ -122,11 +97,11 @@ private fun WorkbenchWindowView(app: WorkbenchApp, workbenchWindow: WorkbenchWin
 
 /**
  * Close [workbenchWindow], once the user has confirmed if its edits are not saved; if it is the
- * last one, end the application.
+ * last window of the application, end it.
  */
 private fun closeWindow(app: WorkbenchApp, workbenchWindow: WorkbenchWindow) {
     when {
-        app.windows.size <= 1 -> app.requestExit(workbenchWindow)
+        app.host.windowCount <= 1 -> app.host.requestExit()
         else -> workbenchWindow.state.confirmDiscardingEdits("Close the window") { app.closeWindow(workbenchWindow) }
     }
 }
@@ -138,7 +113,7 @@ private fun FrameWindowScope.WorkbenchMenuBar(app: WorkbenchApp, workbenchWindow
     val state = workbenchWindow.state
     MenuBar {
         Menu("File", mnemonic = 'F') {
-            Item("New window", shortcut = KeyShortcut(Key.N, ctrl = true)) { app.openWindow(null) }
+            app.host.newWindowItems(this)
             Separator()
             Item("Open BMM repository...", shortcut = KeyShortcut(Key.O, ctrl = true), enabled = !state.isBusy) {
                 state.confirmDiscardingEdits("Open another repository") {
@@ -155,7 +130,7 @@ private fun FrameWindowScope.WorkbenchMenuBar(app: WorkbenchApp, workbenchWindow
             Item("Config...") { state.editConfig() }
             Separator()
             Item("Close window") { closeWindow(app, workbenchWindow) }
-            Item("Exit") { app.requestExit(workbenchWindow) }
+            Item("Exit") { app.host.requestExit() }
         }
         Menu("View", mnemonic = 'V') {
             CheckboxItem("Console", checked = state.isConsoleExpanded) { it -> state.isConsoleExpanded = it }
@@ -164,6 +139,7 @@ private fun FrameWindowScope.WorkbenchMenuBar(app: WorkbenchApp, workbenchWindow
             Item("Publish...") { app.publishState.open() }
             Item("TODO/FIXME...", enabled = state.repository != null) { state.openTodos() }
         }
+        app.host.commonMenus(this)
     }
 }
 
@@ -297,6 +273,4 @@ private fun ReferenceModelSelector(state: WorkbenchState, scope: CoroutineScope)
     }
 }
 
-private const val WINDOW_TITLE: String = "BMM Workbench"
-private const val CFG_OPTION: String = "--cfg"
 private const val SEARCH_FIELD_WIDTH: Int = 320

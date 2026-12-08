@@ -1,8 +1,8 @@
 import org.gradle.internal.extensions.core.extra
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
-// The archetype workbench: a desktop (Compose Multiplatform) browser of archetype libraries,
-// each in a window of its own. The command-line tool is the `awb` module of amm-tools.
+// The Library windows of the SPLASH WorkBench (the archetype workbench): archetype libraries,
+// each in a window of its own; a library of the app. The command-line tool is the `awb` module of
+// amm-tools.
 plugins {
     kotlin("jvm")
     id("convention.build-convention")
@@ -42,21 +42,4 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinSerializationJsonVersion")
 
     testImplementation(kotlin("test"))
-}
-
-compose.desktop {
-    application {
-        // ArchetypeWorkbench.kt declares `@file:JvmName("ArchetypeWorkbenchGui")`
-        mainClass = "org.splashform.awbGui.ArchetypeWorkbenchGui"
-
-        nativeDistributions {
-            targetFormats(TargetFormat.Deb, TargetFormat.Dmg, TargetFormat.Msi)
-            packageName = "archetype-workbench"
-            packageVersion = "1.0.0"
-            linux {
-                // the SPLASH logo (splash-media images-src/logo/splash-logo4.png), squared on its own background
-                iconFile.set(rootProject.file("appUtils/src/main/resources/icons/app/splash-logo.png"))
-            }
-        }
-    }
 }

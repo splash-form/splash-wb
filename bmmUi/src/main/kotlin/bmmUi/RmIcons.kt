@@ -9,7 +9,7 @@ import org.splashform.workbenchUi.SvgIcons
 
 /**
  * The icons of a reference model (e.g. of openEHR), whose BMM repository has the key [key] (e.g.
- * "openehr", "splash"; see `bmmwb.cfg.json`), published in [directory]
+ * "openehr", "splash"; see `splash-wb.cfg.json`), published in [directory]
  * (`<repository>/resources/icons`, see [RmIcons.PUBLISHED_ICONS_PATH]), if it publishes some.
  */
 data class RmIconSource(val key: String, val directory: File)
