@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.MenuBar
 import kotlinx.serialization.json.JsonPrimitive
-import org.splashform.workbenchUi.ConsolePane
+import org.splashform.workbenchUi.ConsoleFrame
 import org.splashform.workbenchUi.HorizontalSplitPane
 import org.splashform.workbenchUi.ToolButton
 import org.splashform.workbenchUi.TreeItem
@@ -129,14 +129,22 @@ private fun PublishContent(state: PublishState) {
                     )
                 },
                 second = {
-                    Column(Modifier.fillMaxSize()) {
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                    // the output of the jobs, as the consoles of the main windows: pinned under the job, or lying over it
+                    ConsoleFrame(
+                        state.console,
+                        state.isConsoleExpanded,
+                        onToggle = { state.isConsoleExpanded = !state.isConsoleExpanded },
+                        pinned = state.isConsolePinned,
+                        onPinToggle = { state.isConsolePinned = !state.isConsolePinned },
+                        modifier = Modifier.fillMaxSize(),
+                        title = "Output"
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
                             when (val job = state.selectedJob) {
                                 null -> CentredText(if (state.selectedKind != null) "Job > New job... to add a job" else "Select a job")
                                 else -> JobForm(state, job)
                             }
                         }
-                        ConsolePane(state.console, state.isConsoleExpanded, onToggle = { state.isConsoleExpanded = !state.isConsoleExpanded }, title = "Output")
                     }
                 }
             )

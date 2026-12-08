@@ -36,6 +36,10 @@ Modules:
   libraries or reference models, marking those shown in other windows); `Platform` (`appIcon`,
   `openInEditor`, `showInFileManager`, `chooseDirectory`, with the `xdg-open` and D-Bus fallbacks);
   `AppHost`/`WindowKind`/`SingleKindHost` (the host of the kinds of windows, see `app`),
+  `MainWindowState` (the base of the state of a main window, `WorkbenchState` and `LibraryState`:
+  its console, expanded and pinned, status, loading, and the confirmation asked),
+  `MainWindowLayout` (tool bar, content over the console, status bar, confirmation dialog),
+  `ConsoleMenuItems` (View > Console, Pin console),
   `AboutWindow`, `WorkbenchTheme`, `StatusBar`, `Confirmation`/`ConfirmationDialog`,
   `MessageDialog`, `PRODUCT_NAME` ("SPLASH WorkBench"). The SPLASH logo is in its resources
   (`icons/app/splash-logo.png`);
@@ -94,7 +98,7 @@ The JVM toolchain (17) and the common dependencies are set by `convention.build-
 
 `bmmWorkbench` is the Model windows of the app, for browsing a BMM repository, one per window.
 The UI components not specific to BMM (lazy `TreeView`/`TreeSource`, `TabbedPane`, `MiniTabs`,
-`HorizontalSplitPane`, `TableView`, `CodeEditor` (with `CodePalette`, the colours of the kinds of token of the languages shown, e.g. BMML, cADL), `ConsolePane` (and `ConsoleFrame`, a console that can be pinned under the panes or lie over them), Markdown, icons, the routing of
+`HorizontalSplitPane`, `TableView`, `CodeEditor` (with `CodePalette`, the colours of the kinds of token of the languages shown, e.g. BMML, cADL), `ConsoleFrame` (the one console of the windows: expandable, pinned under the panes or lying over them), Markdown, icons, the routing of
 `Logger` to consoles, and `PlacedWindow` for windows placed and sized as saved) are in the
 `workbenchUi` module (package `org.splashform.workbenchUi`), also used by the archetype
 workbench (`awbGui`). A `TreeView` with `columns` is a

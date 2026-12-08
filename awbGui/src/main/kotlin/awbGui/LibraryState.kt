@@ -1,5 +1,6 @@
 package org.splashform.awbGui
 
+import org.splashform.appUtils.MainWindowState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +17,6 @@ import org.splashform.archetypeLibrary.ArchetypeLibrary
 import org.splashform.archetypeLibrary.ArchetypeLibraryInterface
 import org.splashform.grammarUtils.Logger
 import org.splashform.workbenchUi.CodeFindHolder
-import org.splashform.workbenchUi.ConsoleLog
 import org.splashform.workbenchUi.TreeItem
 import org.splashform.workbenchUi.TreeSource
 import org.splashform.workbenchUi.TreeState
@@ -37,19 +37,16 @@ data class CompileProgress(val done: Int, val total: Int)
  * library in the background ([compileProgress]), and the [console], to which the messages of the
  * library go (see [ArchetypeLibraryInterface.logger]).
  */
-class LibraryState(app: AwbApp) {
+class LibraryState(app: AwbApp) : MainWindowState() {
 
     val app: AwbApp = app
-
-    val console: ConsoleLog = ConsoleLog()
 
     /** Where the messages of the library go: the [console] only. */
     private val libraryLogger: Logger = consoleLogger(console)
 
-    var isConsoleExpanded: Boolean by mutableStateOf(true)
-
-    /** True if the console is pinned under the panes, false if it lies over them when expanded. */
-    var isConsolePinned: Boolean by mutableStateOf(true)
+    init {
+        isConsoleExpanded = true
+    }
 
     /** Name of the library shown (of the config); null if none. */
     var libraryName: String? by mutableStateOf(null)
@@ -64,12 +61,6 @@ class LibraryState(app: AwbApp) {
 
     var library: ArchetypeLibrary? by mutableStateOf(null)
         private set
-
-    var isLoading: Boolean by mutableStateOf(false)
-        private set
-
-    /** The message of the status bar. */
-    var status: String by mutableStateOf("")
 
     /** Why the library chosen to be added to the config could not be (see [AwbApp.addLibrary]), shown until dismissed; null if none. */
     var libraryAdditionError: String? by mutableStateOf(null)

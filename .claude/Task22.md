@@ -225,6 +225,16 @@ Original plan:
 * `bmmWorkbench` and `awbGui` become libraries of the app: their `main`s and packaging removed,
   no standalone launchers.
 
+## After Phase 4: window state and consoles (done, not yet committed)
+
+On branch `window-state`: `MainWindowState` (appUtils), the base of `WorkbenchState` and
+`LibraryState`, holds what every main window has (console, expanded and pinned; status; loading;
+the confirmation asked, with `ask`/`answerConfirmation`/`answerAlternative`), and
+`MainWindowLayout` lays out a main window (tool bar, content over the console, status bar,
+confirmation dialog). One console behaviour: `ConsoleFrame` (pinnable) in the Model, Library and
+Publish windows, View > Console and Pin console in both main windows (`ConsoleMenuItems`);
+`ConsolePane` removed.
+
 ## Phase 4: the Knowledge Resources window (done, not yet committed)
 
 Done on branch `phase4-knowledge`: `KnowledgeWindow` in the app (one for the app; Terminology and

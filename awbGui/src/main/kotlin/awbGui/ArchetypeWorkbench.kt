@@ -1,10 +1,11 @@
 package org.splashform.awbGui
 
+import org.splashform.appUtils.MainWindowLayout
+import org.splashform.appUtils.ConsoleMenuItems
 import org.splashform.appUtils.ResourceSelector
 import org.splashform.appUtils.ResourceChoice
 import org.splashform.appUtils.AppWindowFrame
 import org.splashform.appUtils.windowTitle
-import org.splashform.appUtils.StatusBar
 import org.splashform.appUtils.Platform
 import org.splashform.appUtils.MessageDialog
 import org.splashform.workbenchUi.CentredText
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,7 +40,6 @@ import org.splashform.workbenchUi.TreeItem
 import androidx.compose.foundation.ContextMenuItem
 import kotlinx.coroutines.launch
 import org.splashform.grammarUtils.Logger
-import org.splashform.workbenchUi.ConsoleFrame
 import org.splashform.workbenchUi.MiniTabs
 import org.splashform.workbenchUi.HorizontalSplitPane
 import org.splashform.workbenchUi.SearchField
@@ -105,8 +104,7 @@ private fun FrameWindowScope.AwbMenuBar(app: AwbApp, awbWindow: AwbWindow) {
                 RadioButtonItem(mode.title, selected = state.treeMode == mode, enabled = state.library != null) { state.showTree(mode) }
             }
             Separator()
-            CheckboxItem("Console", checked = state.isConsoleExpanded) { it -> state.isConsoleExpanded = it }
-            CheckboxItem("Pin console", checked = state.isConsolePinned) { it -> state.isConsolePinned = it }
+            ConsoleMenuItems(state)
         }
         Menu("Library", mnemonic = 'L') {
             Item("Compile", enabled = state.library != null && state.compileProgress == null) { state.compileLibrary(fromScratch = false) }
@@ -216,36 +214,23 @@ private fun openFile(file: File): String = Platform.openInEditor(file)?.let { it
 
 @Composable
 private fun WindowContent(app: AwbApp, state: LibraryState) {
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            ConsoleFrame(
-                state.console,
-                state.isConsoleExpanded,
-                onToggle = { state.isConsoleExpanded = !state.isConsoleExpanded },
-                pinned = state.isConsolePinned,
-                onPinToggle = { state.isConsolePinned = !state.isConsolePinned },
-                modifier = Modifier.weight(1f)
-            ) {
-                HorizontalSplitPane(
-                    modifier = Modifier.fillMaxSize(),
-                    initialFirstWidth = TREE_WIDTH.dp,
-                    first = { LibraryPanel(app, state) },
-                    second = {
-                        Column(Modifier.fillMaxSize()) {
-                            ArchetypesToolBar(state) {
-                                state.treeSearch?.let { it -> TreeSearch(state, it, Modifier.width(SEARCH_WIDTH.dp)) }
-                            }
-                            HorizontalDivider()
-                            ArchetypeTabsPane(state, Modifier.fillMaxSize())
-                        }
+    MainWindowLayout(state) {
+        HorizontalSplitPane(
+            modifier = Modifier.fillMaxSize(),
+            initialFirstWidth = TREE_WIDTH.dp,
+            first = { LibraryPanel(app, state) },
+            second = {
+                Column(Modifier.fillMaxSize()) {
+                    ArchetypesToolBar(state) {
+                        state.treeSearch?.let { it -> TreeSearch(state, it, Modifier.width(SEARCH_WIDTH.dp)) }
                     }
-                )
+                    HorizontalDivider()
+                    ArchetypeTabsPane(state, Modifier.fillMaxSize())
+                }
             }
-            HorizontalDivider()
-            StatusBar(state.status, state.isLoading)
-        }
-        state.libraryAdditionError?.let { it -> MessageDialog("Cannot add the library", it) { state.libraryAdditionError = null } }
+        )
     }
+    state.libraryAdditionError?.let { it -> MessageDialog("Cannot add the library", it) { state.libraryAdditionError = null } }
 }
 
 /**

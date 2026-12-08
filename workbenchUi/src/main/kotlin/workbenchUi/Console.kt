@@ -89,23 +89,13 @@ class ConsoleLog(capacity: Int = DEFAULT_CAPACITY) {
 // ---- Pane ----
 
 /**
- * A console across the bottom of a window, showing the lines of [log]: a title bar, which
- * [onToggle]s it between collapsed (the title bar alone) and [expanded]; when expanded, the
- * lines, whose height can be changed by dragging the top edge. The lines follow the end of the
- * log while scrolled to it.
- */
-@Composable
-fun ConsolePane(log: ConsoleLog, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, title: String = "Console") {
-    var height by remember { mutableStateOf(INITIAL_HEIGHT) }
-    ConsoleBody(log, title, expanded, onToggle, pin = null, height = height, onHeightChange = { it -> height = it }, modifier = modifier)
-}
-
-/**
- * The [content] of a window with a console under it (see [ConsolePane]), which can be pinned: if
- * [pinned], the console takes the bottom of the frame and the [content] shrinks to its top
- * edge; if not, the console, when [expanded], lies over the bottom of the [content]. Its title
- * bar has a pin button, which [onPinToggle]s it. Expanded, it first shows about [initialLines]
- * lines.
+ * The [content] of a window with a console under it, showing the lines of [log] (the one console
+ * of the windows): a title bar, which [onToggle]s it between collapsed (the title bar alone) and
+ * [expanded]; when expanded, the lines, whose height can be changed by dragging the top edge, and
+ * which follow the end of the log while scrolled to it. It can be pinned: if [pinned], the
+ * console takes the bottom of the frame and the [content] shrinks to its top edge; if not, the
+ * console, when [expanded], lies over the bottom of the [content]. Its title bar has a pin
+ * button, which [onPinToggle]s it. Expanded, it first shows about [initialLines] lines.
  */
 @Composable
 fun ConsoleFrame(
@@ -151,7 +141,7 @@ private fun linesHeight(count: Int): Dp {
     return with(LocalDensity.current) { (lineHeight * count).toDp() }
 }
 
-/** The console of [ConsolePane] and [ConsoleFrame], with the [pin] button if not null, its lines [height] high. */
+/** The console of [ConsoleFrame], with the [pin] button if not null, its lines [height] high. */
 @Composable
 private fun ConsoleBody(
     log: ConsoleLog,
@@ -269,7 +259,6 @@ private fun lineColour(kind: ConsoleLineKind): Color =
         ConsoleLineKind.INFO -> MaterialTheme.colorScheme.onSurface
     }
 
-private val INITIAL_HEIGHT: Dp = 200.dp
 private val DEFAULT_LINE_HEIGHT: TextUnit = 16.sp
 private val OVERLAY_ELEVATION: Dp = 8.dp
 private const val PINNED_ICON: String = "pinned"

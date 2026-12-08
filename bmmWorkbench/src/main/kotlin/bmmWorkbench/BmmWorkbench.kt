@@ -1,22 +1,19 @@
 package org.splashform.bmmWorkbench
 
+import org.splashform.appUtils.MainWindowLayout
+import org.splashform.appUtils.ConsoleMenuItems
 import org.splashform.appUtils.ResourceSelector
 import org.splashform.appUtils.ResourceChoice
 import org.splashform.appUtils.AppWindowFrame
 import org.splashform.appUtils.windowTitle
-import org.splashform.appUtils.StatusBar
 import org.splashform.appUtils.Platform
-import org.splashform.appUtils.ConfirmationDialog
 import org.splashform.workbenchUi.CentredText
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -37,7 +34,6 @@ import kotlinx.coroutines.launch
 import org.splashform.bmmModel.metaModel.metaClass.BmmClass
 import org.splashform.bmmModel.metaModel.model.BmmPackageContainer
 import org.splashform.bmmUi.BmmIcons
-import org.splashform.workbenchUi.ConsolePane
 import org.splashform.workbenchUi.HorizontalSplitPane
 import org.splashform.workbenchUi.SearchField
 import org.splashform.workbenchUi.TabbedPane
@@ -77,7 +73,6 @@ private fun WorkbenchWindowView(app: WorkbenchApp, workbenchWindow: WorkbenchWin
     ) {
         WorkbenchContent(state, scope)
         state.movingClass?.let { it -> MoveClassDialog(state, it) }
-        state.confirmation?.let { it -> ConfirmationDialog(it, onAnswer = { answer -> state.answerConfirmation(answer) }, onAlternative = { state.answerAlternative() }) }
     }
     TodoWindow(state, icon)
 }
@@ -120,7 +115,7 @@ private fun FrameWindowScope.WorkbenchMenuBar(app: WorkbenchApp, workbenchWindow
             Item("Exit") { app.host.requestExit() }
         }
         Menu("View", mnemonic = 'V') {
-            CheckboxItem("Console", checked = state.isConsoleExpanded) { it -> state.isConsoleExpanded = it }
+            ConsoleMenuItems(state)
         }
         Menu("Tools", mnemonic = 'T') {
             Item("Publish...") { app.publishState.open() }
@@ -134,23 +129,16 @@ private fun FrameWindowScope.WorkbenchMenuBar(app: WorkbenchApp, workbenchWindow
 
 @Composable
 private fun WorkbenchContent(state: WorkbenchState, scope: CoroutineScope) {
-    Surface(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
-            ToolBar(state, scope)
-            HorizontalDivider()
-            HorizontalSplitPane(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                first = { LeftPanel(state) },
-                second = {
-                    TabbedPane(state.tabs, Modifier.fillMaxSize(), onTabClick = { it -> state.revealTab(it) }) {
-                        CentredText("Click a class to open it")
-                    }
+    MainWindowLayout(state, toolBar = { ToolBar(state, scope) }) {
+        HorizontalSplitPane(
+            modifier = Modifier.fillMaxSize(),
+            first = { LeftPanel(state) },
+            second = {
+                TabbedPane(state.tabs, Modifier.fillMaxSize(), onTabClick = { it -> state.revealTab(it) }) {
+                    CentredText("Click a class to open it")
                 }
-            )
-            ConsolePane(state.console, state.isConsoleExpanded, onToggle = { state.isConsoleExpanded = !state.isConsoleExpanded })
-            HorizontalDivider()
-            StatusBar(state.status, state.isLoading)
-        }
+            }
+        )
     }
 }
 

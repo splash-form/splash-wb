@@ -3,6 +3,7 @@ package org.splashform.bmmWorkbench
 import org.splashform.appUtils.ToolWindowState
 import org.splashform.appUtils.Platform
 import org.splashform.appUtils.Confirmation
+import org.splashform.appUtils.MainWindowState
 import org.splashform.bmmModel.definitions.BmmSyntaxDefinitions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -24,9 +25,7 @@ import org.splashform.bmmModel.metaModel.model.BmmPackageContainer
 import org.splashform.bmmUi.BmmIcons
 import org.splashform.grammarUtils.Logger
 import org.splashform.workbenchUi.CodeEditorPosition
-import org.splashform.workbenchUi.ConsoleLog
 import org.splashform.workbenchUi.consoleLogger
-import org.splashform.workbenchUi.teeLoggerTo
 import org.splashform.workbenchUi.IconBadge
 import org.splashform.workbenchUi.Tab
 import org.splashform.workbenchUi.TabsState
@@ -45,23 +44,15 @@ import org.splashform.workbenchUi.TreeState
  * (e.g. saving a file, then reloading) is done in [scope], that of the application. The
  * repositories that can be loaded, and the one loaded last, are kept in [config].
  */
-class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
+class WorkbenchState(app: WorkbenchApp) : MainWindowState(), ClassActions, SourceActions {
 
     val app: WorkbenchApp = app
-
-    /**
-     * Output of the window: the compiler messages of the repositories compiled here, and the
-     * process-wide log (see [teeLoggerTo]).
-     */
-    val console: ConsoleLog = ConsoleLog()
 
     /** Where the compiler messages of the repositories compiled here go: the [console] only. */
     private val compilerLogger: Logger = consoleLogger(console)
 
     val config: WorkbenchConfig
         get() = app.config
-
-    var isConsoleExpanded: Boolean by mutableStateOf(false)
 
     /** The BMM repository shown, if any. */
     var repository: BmmRepository? by mutableStateOf(null)
@@ -99,19 +90,16 @@ class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
     var containerBadges: Map<BmmPackageContainer, IconBadge> by mutableStateOf(emptyMap())
         private set
 
-    /** True while a repository is loaded in this window (waiting for the compiler, or compiling). */
-    var isLoading: Boolean by mutableStateOf(false)
-        private set
-
     /** True while loading, or while the BMM compiler is in use by another window or a publishing job. */
     val isBusy: Boolean
         get() = isLoading || app.isBusy
 
-    var status: String by mutableStateOf("No BMM repository loaded")
-        private set
-
     /** The status after the last load, shown again once a passing message is no longer relevant. */
-    private var loadStatus: String = status
+    private var loadStatus: String = NO_REPOSITORY_STATUS
+
+    init {
+        status = NO_REPOSITORY_STATUS
+    }
 
     val tabs: TabsState = TabsState()
 
@@ -127,10 +115,6 @@ class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
 
     /** Where the editor of each source file saved was, by path. */
     private val savedPositions: MutableMap<String, CodeEditorPosition> = mutableMapOf()
-
-    /** A question to the user, to be answered before going on; null if none. */
-    var confirmation: Confirmation? by mutableStateOf(null)
-        private set
 
     private val scope: CoroutineScope
         get() = app.scope
@@ -451,34 +435,14 @@ class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
     fun confirmDiscardingEdits(actionName: String, action: () -> Unit) {
         when {
             unsavedSources.isEmpty() -> action()
-            else -> confirmation = Confirmation(
+            else -> ask(Confirmation(
                 "${unsavedSources.size} edited source file(s) not saved:\n" +
                     unsavedSources.keys.sorted().joinToString("\n") { it -> File(it).name } +
                     "\n\n$actionName, and drop the edits?",
                 actionName,
                 action
-            )
+            ))
         }
-    }
-
-    /** Ask [confirmation] of the user, in this window. */
-    fun ask(confirmation: Confirmation) {
-        this.confirmation = confirmation
-    }
-
-    /** Close the [confirmation], having confirmed it if [confirmed]. */
-    fun answerConfirmation(confirmed: Boolean) {
-        val current = confirmation
-        confirmation = null
-        if (confirmed)
-            current?.action?.invoke()
-    }
-
-    /** Close the [confirmation], having chosen its alternative. */
-    fun answerAlternative() {
-        val current = confirmation
-        confirmation = null
-        current?.alternativeAction?.invoke()
     }
 
     // ---- Moving classes ----
@@ -586,14 +550,14 @@ class WorkbenchState(app: WorkbenchApp) : ClassActions, SourceActions {
                     unsaved.isNotEmpty() ->
                         status = "Cannot move ${bmmClass.name}: save or revert the edits of ${unsaved.joinToString(", ") { it -> it.name }} first"
                     plan.clientEdits.isEmpty() -> applyMove(target, plan, updateClients = false)
-                    else -> confirmation = Confirmation(
+                    else -> ask(Confirmation(
                         "These client files need imports updated. Proceed?\n\n" +
                             plan.clientEdits.joinToString("\n") { it -> "${targetLabel(target, it.file)}: ${it.component.importStatement}" },
                         "Proceed",
                         { applyMove(target, plan, updateClients = true) },
                         "Don't update",
                         { applyMove(target, plan, updateClients = false) }
-                    )
+                    ))
                 }
             }
         }
@@ -769,6 +733,7 @@ private class RepositoryView(openTabs: List<Pair<String, String?>>, selectedTabI
     val selectedItemId: String? = selectedItemId
 }
 
+private const val NO_REPOSITORY_STATUS: String = "No BMM repository loaded"
 private const val OPEN_IN_FILE_SYSTEM: String = "Open in file system"
 private const val MOVE_TO_PACKAGE: String = "Move to package..."
 

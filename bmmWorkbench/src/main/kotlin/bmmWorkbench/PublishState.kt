@@ -36,6 +36,9 @@ class PublishState(app: WorkbenchApp, scope: CoroutineScope) : ToolWindowState()
 
     var isConsoleExpanded: Boolean by mutableStateOf(true)
 
+    /** True if the output is pinned under the job, false if it lies over it when expanded. */
+    var isConsolePinned: Boolean by mutableStateOf(true)
+
     var treeState: TreeState by mutableStateOf(newTreeState(null))
         private set
 
