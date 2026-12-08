@@ -79,7 +79,7 @@ fun PublishWindow(state: PublishState, icon: Painter) {
         PUBLISH_WINDOW_WIDTH,
         PUBLISH_WINDOW_HEIGHT,
         menuBar = {
-            OnWindowFocus { state.app.reloadConfigIfChanged() }
+            OnWindowFocus { state.app.host.reloadConfig() }
             PublishMenuBar(state)
         }
     ) {

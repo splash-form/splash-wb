@@ -258,24 +258,6 @@ class WorkbenchState(app: WorkbenchApp) : MainWindowState(), ClassActions, Sourc
         RepositoryView(tabs.tabs.map { it -> it.id to (it.payload as? TabsState)?.selectedId }, tabs.selectedId, selectedItem?.id)
 
     /**
-     * Open the config file in the editor of the platform (creating it first if there is none
-     * yet); if it cannot be, say why in the status and the log. The edits saved there are read
-     * again when a window of the workbench is next focused (see [WorkbenchApp.reloadConfigIfChanged]).
-     */
-    fun editConfig() {
-        val file = config.file
-        if (!file.isFile)
-            saveConfig()
-        scope.launch {
-            val error = withContext(Dispatchers.IO) { Platform.openInEditor(file) }
-            error?.let { it ->
-                status = "Cannot open ${file.path}: $it"
-                Logger.warn { "Cannot open ${file.path}: $it" }
-            }
-        }
-    }
-
-    /**
      * The context menu of the node of [element] in the tree of the models: for a class, that of
      * [classContextMenu], Open in file system (selecting its source file), and Move to package
      * (see [startMove]); for a package, Open in file system (its directory).

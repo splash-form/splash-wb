@@ -1,5 +1,6 @@
 package org.splashform.bmmWorkbench
 
+import org.splashform.appUtils.SettingsItem
 import org.splashform.appUtils.MainWindowLayout
 import org.splashform.appUtils.ConsoleMenuItems
 import org.splashform.appUtils.ResourceSelector
@@ -62,7 +63,7 @@ private fun WorkbenchWindowView(app: WorkbenchApp, workbenchWindow: WorkbenchWin
         onCloseRequest = { closeWindow(app, workbenchWindow) },
         onFocus = {
             app.focusedWindow = workbenchWindow
-            app.reloadConfigIfChanged()
+            app.host.reloadConfig()
         },
         onShown = {
             if (app.config.loadError != null)
@@ -109,7 +110,7 @@ private fun FrameWindowScope.WorkbenchMenuBar(app: WorkbenchApp, workbenchWindow
             Separator()
             Item("Close all tabs", enabled = state.tabs.tabs.isNotEmpty()) { state.tabs.closeAll() }
             Separator()
-            Item("Config...") { state.editConfig() }
+            SettingsItem(app.host)
             Separator()
             Item("Close window") { closeWindow(app, workbenchWindow) }
             Item("Exit") { app.host.requestExit() }

@@ -14,6 +14,7 @@ import org.splashform.appUtils.AppHost
 import org.splashform.appUtils.AppWindow
 import org.splashform.appUtils.PRODUCT_NAME
 import org.splashform.appUtils.WindowKind
+import org.splashform.appUtils.openConfigInEditor
 import org.splashform.awbGui.AwbApp
 import org.splashform.bmmWorkbench.WorkbenchApp
 import org.splashform.grammarUtils.Logger
@@ -114,12 +115,17 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
         }
     }
 
-    /** Read the configs again if changed by something else (e.g. edited by the user). */
-    fun reloadConfigsIfChanged() {
-        if (config.reloadIfChanged())
+    override fun editConfig() {
+        openConfigInEditor(config, scope)
+    }
+
+    /** Read the config file again if changed by something else: the app's settings (e.g. the language), then each kind's section. */
+    override fun reloadConfig() {
+        if (config.reloadIfChanged()) {
             language = config.language
-        models.reloadConfigIfChanged()
-        libraries.reloadConfigIfChanged()
+            config.loadError?.let { it -> Logger.error { "Cannot read the config file ${config.file.path}: $it" } }
+        }
+        kinds.forEach { it -> it.reloadConfigIfChanged() }
     }
 
     // ---- Exit ----

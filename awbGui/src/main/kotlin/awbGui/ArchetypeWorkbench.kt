@@ -1,5 +1,6 @@
 package org.splashform.awbGui
 
+import org.splashform.appUtils.SettingsItem
 import org.splashform.appUtils.MainWindowLayout
 import org.splashform.appUtils.ConsoleMenuItems
 import org.splashform.appUtils.ResourceSelector
@@ -61,7 +62,7 @@ private fun AwbWindowView(app: AwbApp, awbWindow: AwbWindow, icon: Painter) {
         windowTitle(app.title, awbWindow.libraryName),
         icon,
         onCloseRequest = { app.closeWindow(awbWindow) },
-        onFocus = { app.reloadConfigIfChanged() },
+        onFocus = { app.host.reloadConfig() },
         onShown = {
             if (app.config.loadError != null)
                 state.isConsoleExpanded = true
@@ -90,7 +91,7 @@ private fun FrameWindowScope.AwbMenuBar(app: AwbApp, awbWindow: AwbWindow) {
             }
             Item("Add library...", enabled = !state.isLoading) { addLibrary(app, state) }
             Separator()
-            Item("Config...") { editConfig(app, state) }
+            SettingsItem(app.host)
             Separator()
             Item("Close window") { app.closeWindow(awbWindow) }
             Item("Exit") { app.host.requestExit() }
@@ -153,24 +154,6 @@ private fun addLibrary(app: AwbApp, state: LibraryState) {
             state.libraryAdditionError = result.reason
         }
     }
-}
-
-/**
- * Open the config file of [app] in the editor of the platform (creating it first if there is
- * none yet), as the BMM workbench does; if it cannot be, say why in the status of [state] and the
- * log. The edits saved there are read again when a window of the workbench is next focused (see
- * [AwbApp.reloadConfigIfChanged]).
- */
-private fun editConfig(app: AwbApp, state: LibraryState) {
-    val file = app.config.file
-    if (!file.isFile)
-        app.saveConfig()
-    Thread {
-        Platform.openInEditor(file)?.let { it ->
-            state.status = "Cannot open ${file.path}: $it"
-            Logger.warn { "Cannot open ${file.path}: $it" }
-        }
-    }.apply { isDaemon = true }.start()
 }
 
 /**

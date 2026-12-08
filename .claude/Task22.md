@@ -225,6 +225,15 @@ Original plan:
 * `bmmWorkbench` and `awbGui` become libraries of the app: their `main`s and packaging removed,
   no standalone launchers.
 
+## After Phase 4: File > Settings... (done, not yet committed)
+
+On branch `settings-menu`: one File > Settings... in every window (Model, Library, Home,
+Knowledge Resources), formerly File > Config... in the Model and Library windows only, each with
+its own `editConfig`: `AppHost.editConfig` (`openConfigInEditor`, saving the file first if there
+is none, its failures in the log) and `SettingsItem`. Every window reads the config again on focus
+through `AppHost.reloadConfig` (the app's settings, e.g. the language, then each kind's section;
+`WindowKind.configSection`, `reloadConfigIfChanged`).
+
 ## After Phase 4: window state and consoles (done, not yet committed)
 
 On branch `window-state`: `MainWindowState` (appUtils), the base of `WorkbenchState` and

@@ -188,6 +188,7 @@ with their ADL 1.4 codes (from the shredder's code map), following the selection
 The knowledge resources (terminologies, units) are in the app's Knowledge Resources window, not
 in the Library windows; their Language selector is the language of the archetypes shown, in each
 window.
-File > Config... opens the config file in the editor of the platform (as the Model windows'
-File > Config...), read again when a window is next focused.
+File > Settings... (in every window, `SettingsItem`, `AppHost.editConfig`) opens the config
+file in the editor of the platform; it is read again when any window is next focused
+(`AppHost.reloadConfig`: the app's settings, then each kind's section).
 Compose needs Google's Maven repository (AndroidX dependencies), declared in `settings.gradle.kts`.

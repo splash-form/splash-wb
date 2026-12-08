@@ -21,6 +21,9 @@ import androidx.compose.ui.window.MenuBarScope
 import androidx.compose.ui.window.MenuScope
 import androidx.compose.ui.window.rememberDialogState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.splashform.grammarUtils.Logger
 import kotlinx.coroutines.sync.Mutex
 
 // ---- Host ----
@@ -54,6 +57,16 @@ interface AppHost {
      */
     fun knowledgeLink(issuer: String, id: String): (() -> Unit)?
 
+    /**
+     * Open the config file of the application in the editor of the platform (saving it first if
+     * there is none yet); its edits are read again when a window is next focused ([reloadConfig]).
+     * If it cannot be opened, say why in the log.
+     */
+    fun editConfig()
+
+    /** Read the config file again if changed by something else (e.g. edited after File > Settings...), each part of the application taking its changes. */
+    fun reloadConfig()
+
     /** The items of the File menu of every main window, first: a new window of each kind, Home. */
     val newWindowItems: @Composable MenuScope.() -> Unit
 
@@ -76,6 +89,12 @@ interface WindowKind {
 
     /** Open a new window of this kind, showing nothing yet. */
     fun openNewWindow()
+
+    /** The section of the config file of this kind of window. */
+    val configSection: ConfigSection
+
+    /** Read the config file again if changed by something else, the windows taking the changes; true if it was read again. */
+    fun reloadConfigIfChanged(): Boolean
 
     /** Have the user confirm dropping the work not saved in the windows (if any), then [proceed]. */
     fun confirmExit(proceed: () -> Unit)
@@ -108,6 +127,14 @@ class SingleKindHost(scope: CoroutineScope, onExit: () -> Unit) : AppHost {
         }
     }
 
+    override fun editConfig() {
+        openConfigInEditor(kind.configSection.configFile, scope)
+    }
+
+    override fun reloadConfig() {
+        kind.reloadConfigIfChanged()
+    }
+
     /** No Knowledge Resources window. */
     override fun knowledgeLink(issuer: String, id: String): (() -> Unit)? = null
 
@@ -115,6 +142,27 @@ class SingleKindHost(scope: CoroutineScope, onExit: () -> Unit) : AppHost {
 
     override val commonMenus: @Composable MenuBarScope.() -> Unit = {}
 }
+
+/** The item of the File menu of every main window opening the settings (the config file) of [host] in the editor. */
+@Composable
+fun MenuScope.SettingsItem(host: AppHost) {
+    Item(SETTINGS_ITEM) { host.editConfig() }
+}
+
+/**
+ * Open [configFile] in the editor of the platform (off the UI thread, in [scope]), saving it
+ * first if there is no file yet; if it cannot be opened, say why in the log.
+ */
+fun openConfigInEditor(configFile: JsonConfigFile, scope: CoroutineScope) {
+    val file = configFile.file
+    if (!file.isFile)
+        configFile.save()?.let { it -> Logger.warn { "Cannot save the config: $it" } }
+    scope.launch(Dispatchers.IO) {
+        Platform.openInEditor(file)?.let { it -> Logger.warn { "Cannot open ${file.path}: $it" } }
+    }
+}
+
+private const val SETTINGS_ITEM: String = "Settings..."
 
 /** The title of a window of [kind] (e.g. "Model") showing [resource], if any: `SPLASH WorkBench - Model: openehr`. */
 fun windowTitle(kind: String, resource: String?): String =

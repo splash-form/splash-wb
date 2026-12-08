@@ -2,6 +2,7 @@
 
 package org.splashform.wb
 
+import org.splashform.appUtils.SettingsItem
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,12 +93,14 @@ private fun HomeWindowView(app: SplashWbApp, icon: Painter) {
         PRODUCT_NAME,
         icon,
         onCloseRequest = { app.close(app.home) },
-        onFocus = { app.reloadConfigsIfChanged() },
+        onFocus = { app.reloadConfig() },
         onShown = {},
         menuBar = {
             MenuBar {
                 Menu("File", mnemonic = 'F') {
                     app.newWindowItems(this)
+                    Separator()
+                    SettingsItem(app)
                     Separator()
                     Item("Close window") { app.close(app.home) }
                     Item("Exit") { app.requestExit() }

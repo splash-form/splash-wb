@@ -1,6 +1,7 @@
 package org.splashform.bmmWorkbench
 
 import org.splashform.appUtils.AppHost
+import org.splashform.appUtils.ConfigSection
 import org.splashform.appUtils.AppWindow
 import org.splashform.appUtils.SingleKindHost
 import org.splashform.appUtils.WindowKind
@@ -230,7 +231,10 @@ class WorkbenchApp(config: WorkbenchConfig, host: AppHost) : WindowKind {
      * Read the config file again if changed by something else (e.g. edited by the user), and
      * tell the windows; true if so. If it cannot be read now, say why in the log.
      */
-    fun reloadConfigIfChanged(): Boolean {
+    override val configSection: ConfigSection
+        get() = config
+
+    override fun reloadConfigIfChanged(): Boolean {
         if (!config.reloadIfChanged())
             return false
         val error = config.loadError

@@ -1,5 +1,6 @@
 package org.splashform.wb
 
+import org.splashform.appUtils.SettingsItem
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,12 +91,14 @@ fun KnowledgeWindowView(app: SplashWbApp, icon: Painter) {
         windowTitle(KnowledgeWindow.TITLE, null),
         icon,
         onCloseRequest = { app.close(app.knowledge) },
-        onFocus = { app.reloadConfigsIfChanged() },
+        onFocus = { app.reloadConfig() },
         onShown = {},
         menuBar = {
             MenuBar {
                 Menu("File", mnemonic = 'F') {
                     app.newWindowItems(this)
+                    Separator()
+                    SettingsItem(app)
                     Separator()
                     Item("Reload the terminologies and units") { window.knowledge.reload() }
                     Separator()
