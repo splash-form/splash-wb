@@ -41,22 +41,21 @@ class WorkbenchConfigTest {
     @Test
     fun readsTheFile() {
         file.parentFile.mkdirs()
-        // as in the task: strings not quoted, keys of the source and output with _dir; sources
-        // given as directories (as in earlier versions) or as tags of the reference models
+        // strings need not be quoted; the sources are tags of the reference models
         file.writeText(
             """
             {
-              "logging-level": "trace",
+              "global_logging_level": "trace",
               "reference_models": { "splash": "/a/splash-bmm", "openehr": "/a/openehr-bmm" },
               "current_reference_model": "openehr",
-              "models": {
+              "reference_model_settings": {
                 "publishing_profiles": {
                   "antora_publisher": {
                     "splash-doc": { "source": splash, "output": "/a/doc", "bmml-gen": true, "compiler-reporting-level": warn },
-                    "openehr-doc": { "source_dir": "/a/openehr-bmm", "output_dir": "/a/oe-doc", "nav-gen": true }
+                    "openehr-doc": { "source": "openehr", "output": "/a/oe-doc", "nav-gen": true }
                   },
                   "ikm_publisher": {
-                    "karolinska": { "source": "/a/openehr-bmm", "output": "/a/owl", "compiler-reporting-level": error }
+                    "karolinska": { "source": "openehr", "output": "/a/owl", "compiler-reporting-level": error }
                   }
                 }
               }
@@ -71,7 +70,6 @@ class WorkbenchConfigTest {
         assertEquals(listOf("splash-doc", "openehr-doc"), config.jobs[PublisherKind.ANTORA]?.keys?.toList())
 
         val openehrDoc = assertNotNull(config.jobSettings(JobId(PublisherKind.ANTORA, "openehr-doc")))
-        // the directory of a reference model is its tag
         assertEquals("openehr", JobParameter.SOURCE.stringIn(openehrDoc))
         assertEquals("splash", JobParameter.SOURCE.stringIn(assertNotNull(config.jobSettings(JobId(PublisherKind.ANTORA, "splash-doc")))))
         assertEquals("/a/oe-doc", JobParameter.OUTPUT.stringIn(openehrDoc))
@@ -91,9 +89,9 @@ class WorkbenchConfigTest {
               "reference_models": { "splash": "/a/splash-bmm" },
               "current_reference_model": "splash",
               "window": { "width": 1200 },
-              "models": {
+              "reference_model_settings": {
                 "publishing_profiles": {
-                  "antora_publisher": { "doc": { "source": "/a/splash-bmm", "output": "/a/doc", "colour": "blue" } },
+                  "antora_publisher": { "doc": { "source": "splash", "output": "/a/doc", "colour": "blue" } },
                   "other_publisher": { "x": { "y": 1 } }
                 },
                 "kept": true

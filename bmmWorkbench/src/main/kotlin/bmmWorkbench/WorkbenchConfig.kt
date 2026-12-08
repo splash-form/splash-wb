@@ -118,28 +118,10 @@ class WorkbenchConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
             val kindJobs = value as? JsonObject
             when {
                 kind == null || kindJobs == null -> null
-                else -> kind to kindJobs.mapNotNull { (name, settings) -> (settings as? JsonObject)?.let { it -> name to canonicalSettings(it) } }.toMap()
+                else -> kind to kindJobs.mapNotNull { (name, settings) -> (settings as? JsonObject)?.let { it -> name to it } }.toMap()
             }
         }.toMap()
         otherProfiles = profiles.filterKeys { it -> PublisherKind.withKey(it) == null || profiles[it] !is JsonObject }
-    }
-
-    /**
-     * [settings] with their keys made those of the [JobParameter]s they stand for, and their
-     * source a tag of the [referenceModels]: if the root directory of one (as in earlier
-     * versions of the file), its tag.
-     */
-    private fun canonicalSettings(settings: JsonObject): JobSettings {
-        val canonical = settings.entries.associate { it -> JobParameter.canonicalKey(it.key) to it.value }
-        val source = JobParameter.SOURCE.stringIn(canonical).trim()
-        val tag = when {
-            source.isEmpty() || source in referenceModels -> null
-            else -> referenceModels.entries.firstOrNull { it -> File(it.value).absoluteFile == File(source).absoluteFile }?.key
-        }
-        return when (tag) {
-            null -> canonical
-            else -> canonical + (JobParameter.SOURCE.key to JsonPrimitive(tag))
-        }
     }
 
     override fun writeMembers(members: MutableMap<String, JsonElement>) {

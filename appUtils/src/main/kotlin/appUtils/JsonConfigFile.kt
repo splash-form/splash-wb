@@ -117,8 +117,7 @@ abstract class JsonConfigFile(file: File) {
         if (!file.isFile)
             return
         try {
-            // the keys of earlier versions of the file renamed (see SplashConfig.upgraded)
-            val root = (json.parseToJsonElement(file.readText()) as? JsonObject)?.let { it -> SplashConfig.upgraded(it) }
+            val root = json.parseToJsonElement(file.readText()) as? JsonObject
                 ?: throw SerializationException("the root is not a JSON object")
             loggingLevel = (root[LOGGING_LEVEL] as? JsonPrimitive)?.let { it -> logLevel(it.content) } ?: LogLevel.WARN
             readMembers(root)

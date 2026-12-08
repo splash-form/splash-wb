@@ -64,7 +64,7 @@ class AwbConfigTest {
     @Test
     fun outputSettingsNotValidHaveTheirDefaults() {
         val file = File(directory, "splash-wb.cfg.json")
-        file.writeText("""{ "library_windows": { "outputs": { "exports": ["json_flat", "gone"], "export_coding": "klingon", "kg_ikm": true } } }""")
+        file.writeText("""{ "archetype_library_settings": { "generation_settings": { "exports": ["json_flat", "gone"], "export_coding": "klingon", "kg_ikm": true } } }""")
         val outputs = AwbConfig(file).outputs
         assertEquals(setOf(ExportOutput.JSON_FLAT), outputs.exports)
         assertEquals(ExportCoding.ORIGINAL, outputs.exportCoding)
@@ -79,12 +79,12 @@ class AwbConfigTest {
             """
             {
               "reference_models": { "openehr": "/rm/openehr" },
-              "libraries": {
+              "archetype_libraries": {
                 "locations": { "ref": "/libraries/ref", "ckm": "/libraries/ckm" },
                 "current_library_name": "ckm",
                 "other": 1
               },
-              "library_windows": { "kept": true },
+              "archetype_library_settings": { "kept": true },
               "archetype_tools": { "general": { "namespaces": { "oe": "org.openehr" } } }
             }
             """.trimIndent()
@@ -109,9 +109,9 @@ class AwbConfigTest {
     @Test
     fun aFileChangedSinceReadIsNotOverwritten() {
         val file = File(directory, "splash-wb.cfg.json")
-        file.writeText("{ \"libraries\": { \"locations\": {} } }")
+        file.writeText("{ \"archetype_libraries\": { \"locations\": {} } }")
         val config = AwbConfig(file)
-        file.writeText("{ \"libraries\": { \"locations\": { \"a\": \"/a\" } } }")
+        file.writeText("{ \"archetype_libraries\": { \"locations\": { \"a\": \"/a\" } } }")
         file.setLastModified(file.lastModified() + 2000)
         assertNotNull(config.save())
         assertTrue(config.reloadIfChanged())

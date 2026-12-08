@@ -13,7 +13,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import java.io.File
-import java.util.prefs.Preferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withLock
@@ -194,13 +193,11 @@ class WorkbenchApp(config: WorkbenchConfig, host: AppHost) : WindowKind {
     // ---- Repositories ----
 
     /**
-     * The repository to load at first: the current reference model of the [config]; else that
-     * last loaded by earlier versions of the workbench (kept in the user's preferences); null if
-     * none, or no longer there.
+     * The repository to load at first: the current reference model of the [config]; null if none,
+     * or no longer there.
      */
     val initialRepositoryPath: String?
-        get() = (config.currentReferenceModelPath ?: runCatching { preferences.get(LAST_REPOSITORY_KEY, null) }.getOrNull())
-            ?.takeIf { it -> File(it).isDirectory }
+        get() = config.currentReferenceModelPath?.takeIf { it -> File(it).isDirectory }
 
     /**
      * Add a [BmmRepository] (not compiled) to the [BmmEnv] for each reference model of the
@@ -252,10 +249,6 @@ class WorkbenchApp(config: WorkbenchConfig, host: AppHost) : WindowKind {
         config.save()?.also { it -> Logger.warn { "Cannot save the config: $it" } }
 
     companion object {
-        /** Key of the repository last loaded in the user's preferences, by earlier versions (now in the [config]). */
-        private const val LAST_REPOSITORY_KEY: String = "lastRepositoryPath"
-
-        private val preferences: Preferences = Preferences.userNodeForPackage(WorkbenchApp::class.java)
 
         const val DEFAULT_WIDTH: Int = 1200
         const val DEFAULT_HEIGHT: Int = 800

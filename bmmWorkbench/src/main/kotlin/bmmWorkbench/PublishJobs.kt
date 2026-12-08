@@ -52,20 +52,6 @@ enum class JobParameter(key: String, label: String, type: JobParameterType, defa
     /** The value of this parameter in [settings], as a boolean; [default] if not set, or not a boolean. */
     fun booleanIn(settings: JobSettings): Boolean =
         (settings[key] as? JsonPrimitive)?.booleanOrNull ?: default.booleanOrNull ?: false
-
-    companion object {
-        /**
-         * Keys of the config file standing for those of parameters, after `_` is replaced by
-         * `-` (so that e.g. `nav_gen` stands for `nav-gen`).
-         */
-        private val aliases: Map<String, String> = mapOf("source-dir" to SOURCE.key, "output-dir" to OUTPUT.key)
-
-        /** The key of the parameter that [key] of the config file stands for; [key] itself if none. */
-        fun canonicalKey(key: String): String {
-            val hyphenated = key.replace('_', '-')
-            return aliases[hyphenated] ?: entries.firstOrNull { it -> it.key == hyphenated }?.key ?: key
-        }
-    }
 }
 
 // ---- Publishers ----

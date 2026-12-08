@@ -25,7 +25,7 @@ Modules:
 * `workbenchUi`: the UI components of the workbenches, not specific to BMM or archetypes
   (also `CentredText`, `ToggleChip`, and the sub-tabs `subTabs`/`SubTabbedPane`);
 * `appUtils`: the application elements shared by the windows (Task22, Phase 2):
-  `JsonConfigFile` (the base of the config files: lenient JSON, `global_logging_level`, the keys of earlier versions renamed (`SplashConfig.upgraded`), unknown members
+  `JsonConfigFile` (the base of the config files: lenient JSON, `global_logging_level`, unknown members
   kept, not overwritten if unreadable or changed by something else, atomic save) with
   `WindowConfig` and the `windows` member (`windowConfigs`, `windowConfigsJson`); `AppWindow` (a
   `PlacedWindow` showing a named resource, its `config()`) and `AppWindowFrame` (the frame of a
@@ -61,8 +61,7 @@ Modules:
   its config `SplashWbConfig`: the config file of all the SPLASH tools,
   `~/.config/splash/splash-wb.cfg.json` (layout, and all its keys: `SplashConfig` of grammar-tools,
   which the config classes here refer to; also read by the
-  command-line tools), made from the config files of earlier versions (`bmmwb.cfg.json`,
-  `awb.cfg.json`) on the first start (`SplashConfig.migrateIfNeeded`): the logging level, the
+  command-line tools): the logging level, the
   `language` of the texts shown (e.g. of the terminologies), the single windows (`home_window`:
   `show_on_startup`, the opposite of the Home window's "Don't show again" checkbox, saved at once,
   and its placement; the single item of `knowledge`'s `windows`: open or not, placement;

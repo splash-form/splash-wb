@@ -37,7 +37,6 @@ import org.splashform.appUtils.PRODUCT_NAME
 import org.splashform.appUtils.Platform
 import org.splashform.awbGui.LibraryWindows
 import org.splashform.bmmWorkbench.ModelWindows
-import org.splashform.grammarUtils.Logger
 import org.splashform.grammarUtils.LoggerConfig
 import org.splashform.grammarUtils.config.SplashConfig
 import org.splashform.terminology.TerminologyEnv
@@ -47,16 +46,13 @@ import org.splashform.workbenchUi.teeLoggerTo
 /**
  * The SPLASH WorkBench: the desktop application of the SPLASH tools. Usage:
  * `SplashWorkBench [--cfg <config file>]`, the config file being that of the SPLASH tools,
- * `~/.config/splash/splash-wb.cfg.json` ([SplashConfig]), if not given; if there is none yet, it is
- * made from the config files of earlier versions (`bmmwb.cfg.json`, `awb.cfg.json`). The windows
+ * `~/.config/splash/splash-wb.cfg.json` ([SplashConfig]), if not given. The windows
  * open when the application last ended are opened again; if there were none, the Home window.
  */
 fun main(args: Array<String>) {
     val configFile = optionValue(args, CFG_OPTION)?.let { it -> File(it) } ?: SplashWbConfig.DEFAULT_FILE
-    val migration = if (configFile == SplashWbConfig.DEFAULT_FILE) SplashConfig.migrateIfNeeded() else null
     val config = SplashWbConfig(configFile)
     LoggerConfig.autoDetect(config.loggingLevel)
-    migration?.let { it -> Logger.warn { it } }
     application {
         val appScope = rememberCoroutineScope()
         val app = remember {

@@ -47,7 +47,7 @@ class JsonConfigFileTest {
     @Test
     fun theMembersAreReadAndSavedKeepingTheRest() {
         val file = File(dir, "a.cfg.json").apply {
-            writeText("""{ "logging-level": "debug", "name": first, "other": { "x": 1 }, "windows": [ { "thing": "t1", "x": 5, "y": 6 }, { "x": 1 } ] }""")
+            writeText("""{ "global_logging_level": "debug", "name": first, "other": { "x": 1 }, "windows": [ { "thing": "t1", "x": 5, "y": 6 }, { "x": 1 } ] }""")
         }
         val config = TestConfig(file)
         assertNull(config.loadError)
@@ -62,7 +62,7 @@ class JsonConfigFileTest {
         assertEquals("second", again.name)
         assertEquals(config.windows, again.windows)
         assertTrue(file.readText().contains("\"other\""), file.readText())
-        // the logging level under its name now (see SplashConfig.upgraded), where it was
+        // the logging level kept first
         assertTrue(file.readText().trimStart().startsWith("{\n  \"global_logging_level\": \"debug\""), file.readText())
     }
 
