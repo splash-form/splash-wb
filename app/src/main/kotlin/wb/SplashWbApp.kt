@@ -1,5 +1,6 @@
 package org.splashform.wb
 
+import org.splashform.bmmCompiler.BmmEnv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -120,6 +121,14 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
         config.language = language
         config.home.showOnStartup = showHomeOnStartup
         config.save()?.let { it -> Logger.warn { "Cannot save the config: $it" } }
+    }
+
+    /** The reference model holding [modelId] is that of the BMM repository (registered by its tag) whose models include it. */
+    override fun showRmClass(modelId: String, className: String) {
+        when (val tag = BmmEnv.bmmRepositories.entries.firstOrNull { (_, repository) -> repository.bmmModels.values.any { it -> it.modelId == modelId } }?.key) {
+            null -> Logger.warn { "No reference model of the config holds the model $modelId" }
+            else -> models.showClass(tag, modelId, className)
+        }
     }
 
     override fun knowledgeLink(issuer: String, id: String): (() -> Unit)? {

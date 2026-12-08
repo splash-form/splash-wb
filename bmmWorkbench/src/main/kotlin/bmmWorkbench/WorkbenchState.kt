@@ -597,6 +597,25 @@ class WorkbenchState(app: WorkbenchApp) : MainWindowState(), ClassActions, Sourc
             }
         }
 
+    /**
+     * [selectFound] the class [className] of the model [modelId] of the repository shown (else the
+     * first class of that name, of any of its models), if there is one; true if so.
+     */
+    fun selectModelClass(modelId: String, className: String): Boolean {
+        val model = repository?.bmmModels?.values?.firstOrNull { it -> it.modelId == modelId }
+        val bmmClass = model?.takeIf { it -> it.hasClassDefinition(className) }?.classDefinition(className) ?: classNamed(classes, className)
+        return when (bmmClass) {
+            null -> {
+                status = "No class $className in $modelId"
+                false
+            }
+            else -> {
+                selectFound(bmmClass)
+                true
+            }
+        }
+    }
+
     // ---- Class actions ----
 
     /** Open a tab for [item], if it stands for something with a page (a class); true if one was opened. */

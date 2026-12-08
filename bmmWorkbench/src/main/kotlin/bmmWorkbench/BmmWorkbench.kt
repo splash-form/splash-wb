@@ -69,6 +69,7 @@ private fun WorkbenchWindowView(app: WorkbenchApp, workbenchWindow: WorkbenchWin
             if (app.config.loadError != null)
                 state.isConsoleExpanded = true
             workbenchWindow.initialPath?.let { it -> state.loadRepository(it) }
+            workbenchWindow.initialClass?.let { (modelId, className) -> state.selectModelClass(modelId, className) }
         },
         menuBar = { WorkbenchMenuBar(app, workbenchWindow, scope) }
     ) {

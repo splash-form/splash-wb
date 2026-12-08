@@ -1,5 +1,8 @@
 package org.splashform.awbGui
 
+import org.splashform.archetypeLibrary.ArchLibClass
+import org.splashform.bmmModel.metaModel.metaClass.BmmClass
+import org.splashform.bmmCompiler.BmmEnv
 import org.splashform.appUtils.SettingsItem
 import org.splashform.appUtils.MainWindowLayout
 import org.splashform.appUtils.ConsoleMenuItems
@@ -164,6 +167,7 @@ private fun addLibrary(app: AwbApp, state: LibraryState) {
  * converted from, in the last conversion of the repository); files in the editor of the platform.
  */
 private fun libraryTreeContextMenu(state: LibraryState, item: TreeItem): List<ContextMenuItem> {
+    (item.payload as? ArchLibClass)?.let { it -> return listOfNotNull(showInRmItem(state, it.classDefinition)) }
     val archetype = item.payload as? ArchLibArchetype ?: return emptyList()
     if (archetype is ArchLibTemplateOverlay) return emptyList()
     // its folder in the shredded area, its adl2/ file, and the file it was converted from (adl14/)
@@ -180,6 +184,16 @@ private fun libraryTreeContextMenu(state: LibraryState, item: TreeItem): List<Co
         adl2File?.let { file -> ContextMenuItem("Open ADL2 file") { state.status = openFile(file) } },
         originalFile?.let { file -> ContextMenuItem("Open ${originalFileKind(file)} file") { state.status = openFile(file) } }
     )
+}
+
+/**
+ * Show in RM, for the RM class [bmmClass]: shows it in a Model window, in its model (that of the
+ * reference models holding it); null if no model holds it.
+ */
+private fun showInRmItem(state: LibraryState, bmmClass: BmmClass): ContextMenuItem? {
+    val models = BmmEnv.bmmModels.filter { it -> it.hasClassDefinition(bmmClass.name) }
+    val model = models.firstOrNull { it -> it.classDefinition(bmmClass.name) === bmmClass } ?: models.firstOrNull() ?: return null
+    return ContextMenuItem(SHOW_IN_RM) { state.app.host.showRmClass(model.modelId, bmmClass.name) }
 }
 
 /** The kind of the original source [file] of an artefact, by its extension: ADL 1.4, OET, .t.json. */
@@ -350,3 +364,5 @@ private const val ABOUT_LOGO_SIZE: Int = 96
 private const val SEARCH_WIDTH: Int = 360
 
 private const val TREE_WIDTH: Int = 380
+
+internal const val SHOW_IN_RM: String = "Show in RM"

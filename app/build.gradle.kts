@@ -27,6 +27,7 @@ dependencies {
     implementation(project(":terminologyUi"))
 
     implementation("org.splashform:bmmParser:$bmmToolsVersion")
+    implementation("org.splashform:bmmModel:$bmmToolsVersion")
     implementation("org.splashform:grammarUtils:$grammarToolsVersion")
 
     testImplementation(kotlin("test"))

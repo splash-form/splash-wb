@@ -178,6 +178,12 @@ constraint column. The OPT tab's first sub-tab, Tree, shows the OPT as the defin
 the texts of the codes of included archetypes from their component terminologies.
 A `use_archetype` node of the definition tree has a context menu item Show in library tree,
 selecting the archetype, template or overlay it refers to in the library tree.
+Show in RM, in the context menu of an RM class node of the library tree and of an object node of
+the definition tree (Definition and OPT tabs; its RM type, without generic parameters, if a class
+of the archetype's RM), shows the class in a Model window (`AppHost.showRmClass`, by model id and
+class name): that showing the reference model holding the model (the BMM repository of `BmmEnv`
+whose models include it), brought to the front, else a new one, the class selected once loaded
+(`WorkbenchApp.showClass`, `WorkbenchState.selectModelClass`).
 The Id-coding button (top right, by Language) shows all codes (definition tree, terminology,
 paths, flat/OPT/definition source texts) in ADL 2 coding or ADL 1.4 coding (`CodeDisplay`: the
 ADL 1.4 codes recorded by the shredder, else `Adl2TermCodeTools.adl2CodeToAdl14Code`), in all

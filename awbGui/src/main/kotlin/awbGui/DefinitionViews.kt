@@ -170,7 +170,7 @@ fun DefinitionTree(state: LibraryState, artefact: ArchLibArchetype, shown: Arche
         TreeView(
             state = treeState,
             modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
-            contextMenu = { it -> definitionContextMenu(state, it) },
+            contextMenu = { it -> definitionContextMenu(state, it, refModel) },
             icon = { it -> definitionIcon(it, view.isDomainView, refModel) },
             labelParts = { it -> definitionLabel(it, view.isDomainView, colours) },
             columns = definitionColumns(source, colours),
@@ -185,13 +185,21 @@ fun DefinitionTree(state: LibraryState, artefact: ArchLibArchetype, shown: Arche
  * tree, selecting the archetype, template or template overlay it refers to in the library tree
  * (on its tab), if it is in the library; else (said in the status) nothing.
  */
-private fun definitionContextMenu(state: LibraryState, item: TreeItem): List<ContextMenuItem> {
-    val root = (item.payload as? ConstraintNode)?.constraint as? CArchetypeRoot ?: return emptyList()
-    val target = state.library?.archetypeMatchingRef(root.archetypeRef) ?: return emptyList()
-    return listOf(ContextMenuItem("Show in library tree") {
-        if (!state.showArchetype(target))
-            state.status = "${target.id.physicalId} is not in the library tree"
-    })
+private fun definitionContextMenu(state: LibraryState, item: TreeItem, refModel: BmmModel?): List<ContextMenuItem> {
+    val constraint = (item.payload as? ConstraintNode)?.constraint
+    val root = constraint as? CArchetypeRoot
+    val target = root?.let { it -> state.library?.archetypeMatchingRef(it.archetypeRef) }
+    // the RM class of an object (without its generic parameters), if of the RM of the archetype
+    val rmClass = refModel?.let { model -> (constraint as? CObject)?.rmTypeName?.substringBefore('<')?.trim()?.takeIf { it -> model.hasClassDefinition(it) }?.let { it -> model.modelId to it } }
+    return listOfNotNull(
+        target?.let { it ->
+            ContextMenuItem("Show in library tree") {
+                if (!state.showArchetype(it))
+                    state.status = "${it.id.physicalId} is not in the library tree"
+            }
+        },
+        rmClass?.let { (modelId, className) -> ContextMenuItem(SHOW_IN_RM) { state.app.host.showRmClass(modelId, className) } }
+    )
 }
 
 /** The choices of how the definition is shown, and the key of the colours of the specialisation statuses. */

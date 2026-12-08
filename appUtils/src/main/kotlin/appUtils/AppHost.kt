@@ -67,6 +67,13 @@ interface AppHost {
     /** Read the config file again if changed by something else (e.g. edited after File > Settings...), each part of the application taking its changes. */
     fun reloadConfig()
 
+    /**
+     * Show the class [className] of the BMM model [modelId] (e.g. `openehr:healthcare`, the RM of an
+     * archetype) in a Model window: that showing the reference model holding the model, brought to
+     * the front, else a new one; if no reference model holds it, say so in the log.
+     */
+    fun showRmClass(modelId: String, className: String)
+
     /** The items of the File menu of every main window, first: a new window of each kind, Home. */
     val newWindowItems: @Composable MenuScope.() -> Unit
 
@@ -133,6 +140,11 @@ class SingleKindHost(scope: CoroutineScope, onExit: () -> Unit) : AppHost {
 
     override fun reloadConfig() {
         kind.reloadConfigIfChanged()
+    }
+
+    /** No Model windows: said in the log. */
+    override fun showRmClass(modelId: String, className: String) {
+        Logger.warn { "No Model windows to show $modelId::$className in" }
     }
 
     /** No Knowledge Resources window. */

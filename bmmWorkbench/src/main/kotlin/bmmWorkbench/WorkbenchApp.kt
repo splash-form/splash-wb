@@ -96,6 +96,21 @@ class WorkbenchApp(config: WorkbenchConfig, host: AppHost) : WindowKind {
     }
 
     /**
+     * Show the class [className] of the model [modelId] of the reference model [tag] (of the
+     * config): in the window showing it, brought to the front, if any; else in a new window,
+     * once the reference model is loaded.
+     */
+    fun showClass(tag: String, modelId: String, className: String) {
+        when (val showing = windows.firstOrNull { it -> it.state.referenceModelTag == tag }) {
+            null -> config.referenceModels[tag]?.let { it -> openWindow(it).initialClass = modelId to className }
+            else -> {
+                showing.toFront()
+                showing.state.selectModelClass(modelId, className)
+            }
+        }
+    }
+
+    /**
      * Open a window, loading the repository at [path] once shown, if not null; placed and sized as
      * [placement] if not null, else where the platform puts new windows.
      */
@@ -265,6 +280,9 @@ class WorkbenchWindow(state: WorkbenchState, placement: WindowPlacement?, initia
     val state: WorkbenchState = state
 
     val initialPath: String? = initialPath
+
+    /** The class to select once the repository [initialPath] is loaded, as model id and class name; null if none. */
+    var initialClass: Pair<String, String>? = null
 
     /** The tag of the reference model shown; null if none. */
     override val resource: String?
