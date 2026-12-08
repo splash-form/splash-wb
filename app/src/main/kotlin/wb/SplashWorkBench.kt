@@ -120,13 +120,13 @@ private fun HomeWindowView(app: SplashWbApp, icon: Painter) {
                 HorizontalDivider()
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     HomeList(
-                        "Models",
+                        "Reference Models",
                         app.models.config.referenceModels.toList(),
                         "No reference models in ${app.models.config.file.path}",
                         Modifier.weight(1f)
                     ) { it -> app.models.showReferenceModel(it) }
                     HomeList(
-                        "Libraries",
+                        "Archetype Libraries",
                         app.libraries.config.libraries.toList(),
                         "No archetype libraries in ${app.libraries.config.file.path}",
                         Modifier.weight(1f)
