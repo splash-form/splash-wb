@@ -117,7 +117,8 @@ abstract class JsonConfigFile(file: File) {
         if (!file.isFile)
             return
         try {
-            val root = json.parseToJsonElement(file.readText()) as? JsonObject
+            // the keys of earlier versions of the file renamed (see SplashConfig.upgraded)
+            val root = (json.parseToJsonElement(file.readText()) as? JsonObject)?.let { it -> SplashConfig.upgraded(it) }
                 ?: throw SerializationException("the root is not a JSON object")
             loggingLevel = (root[LOGGING_LEVEL] as? JsonPrimitive)?.let { it -> logLevel(it.content) } ?: LogLevel.WARN
             readMembers(root)
@@ -262,7 +263,7 @@ fun windowConfigsJson(windows: List<WindowConfig>, resourceKey: String): JsonArr
         JsonObject(members)
     })
 
-private const val WINDOW_X: String = "x"
-private const val WINDOW_Y: String = "y"
-private const val WINDOW_WIDTH: String = "width"
-private const val WINDOW_HEIGHT: String = "height"
+private const val WINDOW_X: String = SplashConfig.Window.X
+private const val WINDOW_Y: String = SplashConfig.Window.Y
+private const val WINDOW_WIDTH: String = SplashConfig.Window.WIDTH
+private const val WINDOW_HEIGHT: String = SplashConfig.Window.HEIGHT

@@ -107,8 +107,8 @@ class WorkbenchConfigTest {
 
         val saved = Json.parseToJsonElement(file.readText()).jsonObject
         assertEquals(JsonPrimitive(1200), saved["window"]?.jsonObject?.get("width"))
-        assertEquals(JsonPrimitive(true), saved["models"]?.jsonObject?.get("kept"))
-        val profiles = assertNotNull(saved["models"]?.jsonObject?.get("publishing_profiles")?.jsonObject)
+        assertEquals(JsonPrimitive(true), saved["reference_model_settings"]?.jsonObject?.get("kept"))
+        val profiles = assertNotNull(saved["reference_model_settings"]?.jsonObject?.get("publishing_profiles")?.jsonObject)
         assertTrue("other_publisher" in profiles)
         assertEquals(JsonPrimitive("blue"), profiles["antora_publisher"]?.jsonObject?.get("doc")?.jsonObject?.get("colour"))
 
@@ -164,7 +164,7 @@ class WorkbenchConfigTest {
         config.removeJob(job)
         assertNull(config.jobSettings(job))
         assertNull(config.save())
-        val profiles = Json.parseToJsonElement(file.readText()).jsonObject["models"]?.jsonObject?.get("publishing_profiles")?.jsonObject
+        val profiles = Json.parseToJsonElement(file.readText()).jsonObject["reference_model_settings"]?.jsonObject?.get("publishing_profiles")?.jsonObject
         assertEquals(JsonObject(emptyMap()), profiles?.get("antora_publisher"))
     }
 

@@ -119,6 +119,6 @@ class AwbConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
         const val ID_CODING_ADL14: String = "adl14"
         const val ID_CODING_ADL2: String = "adl2"
 
-        private const val LIBRARY: String = "library"
+        private const val LIBRARY: String = SplashConfig.Window.LIBRARY
     }
 }

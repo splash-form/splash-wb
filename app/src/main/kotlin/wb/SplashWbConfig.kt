@@ -1,6 +1,7 @@
 package org.splashform.wb
 
 import java.io.File
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -15,8 +16,9 @@ import org.splashform.workbenchUi.WindowPlacement
 /**
  * The config of the SPLASH WorkBench, the config file of all the SPLASH tools (see
  * [SplashConfig], [DEFAULT_FILE]): the logging level, the [language] of the texts shown (e.g. of
- * the terminologies), the single windows ([home], `home`; [knowledge], `knowledge`: whether each
- * was open when the application last ended, and its placement), and the sections of the kinds of
+ * the terminologies), the single windows ([home], `home_window`; [knowledge], the single item of
+ * `knowledge`'s `windows`: whether each was open when the application last ended, and its
+ * placement), and the sections of the kinds of
  * windows: [models] (the Model windows) and [libraries] (the Library windows). The command-line
  * tools read the same file.
  */
@@ -39,20 +41,26 @@ class SplashWbConfig(file: File) : JsonConfigFile(file) {
 
     override val knownMembers: Set<String> = setOf(HOME, KNOWLEDGE, SplashConfig.LANGUAGE)
 
+    /** Members of [KNOWLEDGE] other than its windows, kept as they are. */
+    private var otherKnowledgeMembers: Map<String, JsonElement> = emptyMap()
+
     init {
         load()
     }
 
     override fun readMembers(root: JsonObject) {
         home.read(root[HOME] as? JsonObject)
-        knowledge.read(root[KNOWLEDGE] as? JsonObject)
+        val knowledgeMember = root[KNOWLEDGE] as? JsonObject
+        knowledge.read((knowledgeMember?.get(SplashConfig.WINDOWS) as? JsonArray)?.firstOrNull() as? JsonObject)
+        otherKnowledgeMembers = knowledgeMember?.filterKeys { it -> it != SplashConfig.WINDOWS } ?: emptyMap()
         language = (root[SplashConfig.LANGUAGE] as? JsonPrimitive)?.content?.takeIf { it -> it.isNotBlank() }
     }
 
     override fun writeMembers(members: MutableMap<String, JsonElement>) {
         language?.let { it -> members[SplashConfig.LANGUAGE] = JsonPrimitive(it) }
         members[HOME] = home.toJson()
-        members[KNOWLEDGE] = knowledge.toJson()
+        // the single Knowledge Resources window, as the windows of the other kinds
+        members[KNOWLEDGE] = JsonObject(linkedMapOf<String, JsonElement>(SplashConfig.WINDOWS to JsonArray(listOf(knowledge.toJson()))) + otherKnowledgeMembers)
     }
 
     companion object {
@@ -65,7 +73,7 @@ class SplashWbConfig(file: File) : JsonConfigFile(file) {
         const val KNOWLEDGE_HEIGHT: Int = 800
 
         private const val HOME: String = SplashConfig.HOME
-        private const val KNOWLEDGE: String = "knowledge"
+        private const val KNOWLEDGE: String = SplashConfig.KNOWLEDGE
     }
 }
 
@@ -104,10 +112,10 @@ class SingleWindowSettings(defaultWidth: Int, defaultHeight: Int) {
     }
 
     private companion object {
-        const val OPEN: String = "open"
-        const val X: String = "x"
-        const val Y: String = "y"
-        const val WIDTH: String = "width"
-        const val HEIGHT: String = "height"
+        const val OPEN: String = SplashConfig.Window.OPEN
+        const val X: String = SplashConfig.Window.X
+        const val Y: String = SplashConfig.Window.Y
+        const val WIDTH: String = SplashConfig.Window.WIDTH
+        const val HEIGHT: String = SplashConfig.Window.HEIGHT
     }
 }

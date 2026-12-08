@@ -165,6 +165,6 @@ class WorkbenchConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
         const val PUBLISHING_PROFILES: String = SplashConfig.PUBLISHING_PROFILES
         const val WINDOWS: String = SplashConfig.WINDOWS
 
-        private const val REFERENCE_MODEL: String = "reference_model"
+        private const val REFERENCE_MODEL: String = SplashConfig.Window.REFERENCE_MODEL
     }
 }

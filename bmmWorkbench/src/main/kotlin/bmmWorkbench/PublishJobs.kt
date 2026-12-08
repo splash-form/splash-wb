@@ -1,5 +1,6 @@
 package org.splashform.bmmWorkbench
 
+import org.splashform.grammarUtils.config.SplashConfig
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -29,11 +30,11 @@ enum class JobParameterType { REPOSITORY, DIRECTORY, BOOLEAN, CHOICE }
  * when not set; [choices] the values it may have, if a [JobParameterType.CHOICE].
  */
 enum class JobParameter(key: String, label: String, type: JobParameterType, default: JsonPrimitive, choices: List<String> = emptyList()) {
-    SOURCE("source", "BMM repository", JobParameterType.REPOSITORY, JsonPrimitive("")),
-    OUTPUT("output", "Output directory", JobParameterType.DIRECTORY, JsonPrimitive("")),
-    NAV_GEN("nav-gen", "Generate navigation files", JobParameterType.BOOLEAN, JsonPrimitive(false)),
-    BMML_GEN("bmml-gen", "Generate BMML files", JobParameterType.BOOLEAN, JsonPrimitive(false)),
-    COMPILER_REPORTING_LEVEL("compiler-reporting-level", "Compiler reporting level", JobParameterType.CHOICE, JsonPrimitive("warn"), listOf("warn", "error"));
+    SOURCE(SplashConfig.Publishing.SOURCE, "BMM repository", JobParameterType.REPOSITORY, JsonPrimitive("")),
+    OUTPUT(SplashConfig.Publishing.OUTPUT, "Output directory", JobParameterType.DIRECTORY, JsonPrimitive("")),
+    NAV_GEN(SplashConfig.Publishing.NAV_GEN, "Generate navigation files", JobParameterType.BOOLEAN, JsonPrimitive(false)),
+    BMML_GEN(SplashConfig.Publishing.BMML_GEN, "Generate BMML files", JobParameterType.BOOLEAN, JsonPrimitive(false)),
+    COMPILER_REPORTING_LEVEL(SplashConfig.Publishing.COMPILER_REPORTING_LEVEL, "Compiler reporting level", JobParameterType.CHOICE, JsonPrimitive("warn"), listOf("warn", "error"));
 
     val key: String = key
 
@@ -75,11 +76,11 @@ enum class JobParameter(key: String, label: String, type: JobParameterType, defa
  */
 enum class PublisherKind(key: String, title: String, parameters: List<JobParameter>) {
     ANTORA(
-        "antora_publisher", "Antora",
+        SplashConfig.Publishing.ANTORA_PUBLISHER, "Antora",
         listOf(JobParameter.SOURCE, JobParameter.OUTPUT, JobParameter.NAV_GEN, JobParameter.BMML_GEN, JobParameter.COMPILER_REPORTING_LEVEL)
     ),
     IKM(
-        "ikm_publisher", "IKM",
+        SplashConfig.Publishing.IKM_PUBLISHER, "IKM",
         listOf(JobParameter.SOURCE, JobParameter.OUTPUT, JobParameter.COMPILER_REPORTING_LEVEL)
     );
 

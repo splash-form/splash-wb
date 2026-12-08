@@ -1,5 +1,6 @@
 package org.splashform.awbGui
 
+import org.splashform.grammarUtils.config.SplashConfig
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -50,15 +51,15 @@ data class OutputSettings(
     ))
 
     companion object {
-        const val EXPORTS: String = "exports"
-        const val EXPORT_CODING: String = "export_coding"
-        const val REPORTS: String = "reports"
-        const val KG_SIMPLE: String = "kg_simple"
-        const val KG_IKM: String = "kg_ikm"
-        const val KG_FORM: String = "kg_form"
-        const val IKM_LANGUAGES: String = "ikm_languages"
-        const val IKM_OPT_DEFINITIONS: String = "ikm_opt_definitions"
-        const val SWT_RM_ATTRIBUTES: String = "swt_rm_attributes"
+        const val EXPORTS: String = SplashConfig.Outputs.EXPORTS
+        const val EXPORT_CODING: String = SplashConfig.Outputs.EXPORT_CODING
+        const val REPORTS: String = SplashConfig.Outputs.REPORTS
+        const val KG_SIMPLE: String = SplashConfig.Outputs.KG_SIMPLE
+        const val KG_IKM: String = SplashConfig.Outputs.KG_IKM
+        const val KG_FORM: String = SplashConfig.Outputs.KG_FORM
+        const val IKM_LANGUAGES: String = SplashConfig.Outputs.IKM_LANGUAGES
+        const val IKM_OPT_DEFINITIONS: String = SplashConfig.Outputs.IKM_OPT_DEFINITIONS
+        const val SWT_RM_ATTRIBUTES: String = SplashConfig.Outputs.SWT_RM_ATTRIBUTES
 
         /**
          * The settings of the JSON [json] of the config file, leniently: the members missing or

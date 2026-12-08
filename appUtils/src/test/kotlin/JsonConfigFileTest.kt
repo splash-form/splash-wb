@@ -62,7 +62,8 @@ class JsonConfigFileTest {
         assertEquals("second", again.name)
         assertEquals(config.windows, again.windows)
         assertTrue(file.readText().contains("\"other\""), file.readText())
-        assertTrue(file.readText().trimStart().startsWith("{\n  \"logging-level\": \"debug\""), file.readText())
+        // the logging level under its name now (see SplashConfig.upgraded), where it was
+        assertTrue(file.readText().trimStart().startsWith("{\n  \"global_logging_level\": \"debug\""), file.readText())
     }
 
     @Test

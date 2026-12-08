@@ -25,7 +25,7 @@ Modules:
 * `workbenchUi`: the UI components of the workbenches, not specific to BMM or archetypes
   (also `CentredText`, `ToggleChip`, and the sub-tabs `subTabs`/`SubTabbedPane`);
 * `appUtils`: the application elements shared by the windows (Task22, Phase 2):
-  `JsonConfigFile` (the base of the config files: lenient JSON, `logging-level`, unknown members
+  `JsonConfigFile` (the base of the config files: lenient JSON, `global_logging_level`, the keys of earlier versions renamed (`SplashConfig.upgraded`), unknown members
   kept, not overwritten if unreadable or changed by something else, atomic save) with
   `WindowConfig` and the `windows` member (`windowConfigs`, `windowConfigsJson`); `AppWindow` (a
   `PlacedWindow` showing a named resource, its `config()`) and `AppWindowFrame` (the frame of a
@@ -59,15 +59,16 @@ Modules:
   `KnowledgeWindow`: the Terminology and Units trees of `terminologyUi` on the left, with their
   search, the resources in tabs on the right, the app-wide language, `SplashWbApp.language`), and
   its config `SplashWbConfig`: the config file of all the SPLASH tools,
-  `~/.config/splash/splash-wb.cfg.json` (layout: `SplashConfig` of grammar-tools; also read by the
+  `~/.config/splash/splash-wb.cfg.json` (layout, and all its keys: `SplashConfig` of grammar-tools,
+  which the config classes here refer to; also read by the
   command-line tools), made from the config files of earlier versions (`bmmwb.cfg.json`,
   `awb.cfg.json`) on the first start (`SplashConfig.migrateIfNeeded`): the logging level, the
-  `language` of the texts shown (e.g. of the terminologies), the single windows (`home`,
-  `knowledge`: open or not, placement; `SingleWindowSettings`), and a section (`ConfigSection` of `appUtils`) per kind (`WindowKind`):
+  `language` of the texts shown (e.g. of the terminologies), the single windows (`home_window`, and
+  the single item of `knowledge`'s `windows`: open or not, placement; `SingleWindowSettings`), and a section (`ConfigSection` of `appUtils`) per kind (`WindowKind`):
   `WorkbenchConfig` for `WorkbenchApp` "Model" (`reference_models`, `current_reference_model`,
-  and `models`: `windows`, `publishing_profiles`) and `AwbConfig` for `AwbApp`
-  "Library" (`libraries`, `display_id_coding`, and `library_windows`: `windows`, `outputs`); the
-  other members (`terminology`, `units`, `archetype_tools`, ...) kept as they are. Saving or
+  and `reference_model_settings`: `windows`, `publishing_profiles`) and `AwbConfig` for `AwbApp`
+  "Library" (`archetype_libraries`, `display_id_coding`, and `archetype_library_settings`: `windows`, `generation_settings`); the
+  other members (`terminology`, `archetype_tools`, ...) kept as they are. Saving or
   reading a section saves or reads the whole file. Every
   main window has the shared File items (New Model window, New Library window, Knowledge
   Resources, Home), Exit, and the
@@ -145,7 +146,7 @@ sections with `Adl2Lexer`), in the colours of the BMM workbench (`workbenchUi.Co
 Its Tools menu has a dialog each (Task015) to export a library (`gen/`), write its reports
 (`reports/`), and its knowledge graph and IKM ontologies (`kg/`), each a grid of the outputs
 to tick (`ExportOutput`, `ReportOutput`); the settings, the same for all libraries, are kept in
-the `outputs` member of the config file's `library_windows` (`OutputSettings`), saved on each run. Only the files of
+the `generation_settings` member of the config file's `archetype_library_settings` (`OutputSettings`), saved on each run. Only the files of
 the outputs ticked are written afresh. (`awb` itself does not use these settings yet.)
 Tools > ADL 1.4 conversion..., shown only for a library with an `adl14/` directory, opens a
 window to run the ADL 1.4 converter (`Adl14ToolState`; options: convert the `.oet` templates,
