@@ -403,7 +403,7 @@ fun ValidityView(archetype: ArchLibArchetype, revision: Int) {
  * The errors and warnings of [archetype] (errors first); none if they cannot be read now (being
  * changed by its compile under way).
  */
-private fun compileStatuses(archetype: ArchLibArchetype): List<CompileStatus> =
+internal fun compileStatuses(archetype: ArchLibArchetype): List<CompileStatus> =
     runCatching { archetype.errors.statuses.values.flatMap { it -> it.toList() } }
         .getOrDefault(emptyList())
         .filter { it -> it.level != LogLevel.OFF }

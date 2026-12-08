@@ -1,5 +1,6 @@
 package org.splashform.awbGui
 
+import org.splashform.resource.AuthoredResource
 import org.splashform.workbenchUi.SubTabbedPane
 import org.splashform.workbenchUi.subTabs
 import org.splashform.workbenchUi.CentredText
@@ -61,16 +62,38 @@ enum class ArchetypeTab(val title: String, val iconName: String?) {
 
 private val tabIcons: SvgIcons = SvgIcons("icons/tabs")
 
-/** The icon of [tab], if any; in its error or warning variant if [severity] is one (`validity-error`). */
+/**
+ * The icon of [tab], if any: in its error or warning variant if [severity] is one
+ * (`validity-error`); else grey if the tab has no content for the artefact ([hasContent] false,
+ * `slots-empty`); else blue.
+ */
 @Composable
-private fun tabIcon(tab: ArchetypeTab, severity: Severity): Painter? {
+private fun tabIcon(tab: ArchetypeTab, severity: Severity, hasContent: Boolean): Painter? {
     val name = tab.iconName ?: return null
-    return when (severity) {
-        Severity.ERROR -> tabIcons.painter("$name-error")
-        Severity.WARNING -> tabIcons.painter("$name-warning")
-        Severity.NONE -> null
+    return when {
+        severity == Severity.ERROR -> tabIcons.painter("$name-error")
+        severity == Severity.WARNING -> tabIcons.painter("$name-warning")
+        !hasContent -> tabIcons.painter("$name-empty")
+        else -> null
     } ?: tabIcons.painter(name)
 }
+
+/**
+ * True if [tab] has content for [archetype]: the description and source, unless a template overlay
+ * (described, and its source, in its template); the slots, if it has slots or fills those of
+ * others; the annotations, if it has some (differential or flat); the validity and conversion, if
+ * they have messages; the other tabs, always.
+ */
+private fun hasContent(tab: ArchetypeTab, archetype: ArchLibArchetype): Boolean =
+    when (tab) {
+        ArchetypeTab.DESCRIPTION, ArchetypeTab.SOURCE -> archetype !is ArchLibTemplateOverlay
+        ArchetypeTab.SLOTS -> runCatching { archetype.differentialArchetype?.slotIndex?.isNotEmpty() == true || archetype.slotOwnersIndex.isNotEmpty() }.getOrDefault(true)
+        ArchetypeTab.ANNOTATIONS -> listOfNotNull(archetype.differentialArchetype, runCatching { archetype.flatArchetype }.getOrNull())
+            .filterIsInstance<AuthoredResource>().any { it -> annotationRows(it, it.originalLanguage).isNotEmpty() }
+        ArchetypeTab.VALIDITY -> compileStatuses(archetype).isNotEmpty()
+        ArchetypeTab.CONVERSION -> artefactConversion(archetype)?.messages?.isNotEmpty() == true
+        else -> true
+    }
 
 /** An archetype open in a tab of a window: [archetype], and the state of its [pages] (its [ArchetypeTab]s). */
 data class ArchetypeTabPayload(val archetype: ArchLibArchetype, val pages: TabsState)
@@ -148,13 +171,21 @@ class ArchetypeTabs(state: LibraryState) {
 
     /** The pages of [archetype], with [selected] (the id of an [ArchetypeTab]) selected. */
     private fun pages(archetype: ArchLibArchetype, selected: String): TabsState {
-        // the icon of each tab, if any; of the Validity and Conversion tabs, red or yellow if their
-        // messages have errors or warnings
+        // the icon of each tab, if any: of the Validity and Conversion tabs, red or yellow if their
+        // messages have errors or warnings; grey if the tab has no content; shown afresh as the
+        // library is compiled, and the slots indexed
         fun icon(tab: ArchetypeTab): (@Composable () -> Painter?)? =
-            when (tab) {
-                ArchetypeTab.VALIDITY -> { -> state.compileRevision.let { _ -> tabIcon(tab, validitySeverity(archetype)) } }
-                ArchetypeTab.CONVERSION -> { -> tabIcon(tab, conversionSeverity(archetype)) }
-                else -> tab.iconName?.let { _ -> { -> tabIcon(tab, Severity.NONE) } }
+            tab.iconName?.let { _ ->
+                { ->
+                    val revision = state.compileRevision to state.slotRevision
+                    val content = remember(archetype, revision) { hasContent(tab, archetype) }
+                    val severity = when (tab) {
+                        ArchetypeTab.VALIDITY -> validitySeverity(archetype)
+                        ArchetypeTab.CONVERSION -> conversionSeverity(archetype)
+                        else -> Severity.NONE
+                    }
+                    tabIcon(tab, severity, content)
+                }
             }
         fun page(tab: ArchetypeTab, content: @Composable () -> Unit): Tab = Tab(tab.name, tab.title, icon = icon(tab)) { content() }
         return TabsState().also { pages ->

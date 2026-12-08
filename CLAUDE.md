@@ -168,7 +168,9 @@ templates, and attributes with `existence matches {0}`), with their subtrees, un
 its "Hide removed" toggle. Flat forms keep removed nodes, with their subtrees (the flattener
 marks a node prohibited by its own id rather than deleting it, and keeps the objects of a
 prohibited attribute); OPTs have none (`OperationalTemplateBuilder` removes them, and the
-attributes left with no objects).
+attributes left with no objects), so the OPT tab's tree has no Show/Hide removed toggle. The key
+of the colours of the specialisation statuses (added, redefined, inherited, RM) is at the right
+end of the tree's tool bar.
 The default value of an object (`.default matches {...}`) is a `.default` node after its
 attributes, expanding to its attributes and values, with icons of their own (`icons/am`:
 `default_block-*`, `c_attribute-default`, `c_complex_object-default-*`,
@@ -190,7 +192,9 @@ ADL 1.4 codes recorded by the shredder, else `Adl2TermCodeTools.adl2CodeToAdl14C
 windows, kept in the config file (`display_id_coding`).
 Its menus are File, View, Library, Tools, then the app's Window and Help. The tabs of an artefact's page have
 icons (`icons/tabs`, some derived from the openEHR BMM icons, see its `NOTICE.txt`); those of
-Validity and Conversion are red or yellow when their messages have errors or warnings.
+Validity and Conversion are red or yellow when their messages have errors or warnings; a tab with
+no content for the artefact (no slots, annotations, compiler or conversion messages; the
+description and source of a template overlay) has its icon in grey (`*-empty`), else blue.
 Tools > ADL 1.4 codes... opens a window, kept on top, of the ADL 2 codes of the artefact selected
 with their ADL 1.4 codes (from the shredder's code map), following the selection
 (`Adl14CodesToolState`).

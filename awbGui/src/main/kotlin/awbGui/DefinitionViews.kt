@@ -165,7 +165,8 @@ fun DefinitionTree(state: LibraryState, artefact: ArchLibArchetype, shown: Arche
         }
     }
     Column(Modifier.fillMaxSize()) {
-        DefinitionOptionsBar(view, colours)
+        // no removed nodes in an OPT (removed by the OPT builder): no Show/Hide removed
+        DefinitionOptionsBar(view, colours, hasRemovedToggle = shown !is OperationalTemplate)
         HorizontalDivider()
         TreeView(
             state = treeState,
@@ -202,9 +203,12 @@ private fun definitionContextMenu(state: LibraryState, item: TreeItem, refModel:
     )
 }
 
-/** The choices of how the definition is shown, and the key of the colours of the specialisation statuses. */
+/**
+ * The choices of how the definition is shown (Show/Hide removed only if [hasRemovedToggle]), and
+ * the key of the colours of the specialisation statuses, at the right end.
+ */
 @Composable
-private fun DefinitionOptionsBar(view: DefinitionViewState, colours: DefinitionColours) {
+private fun DefinitionOptionsBar(view: DefinitionViewState, colours: DefinitionColours, hasRemovedToggle: Boolean) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -215,8 +219,10 @@ private fun DefinitionOptionsBar(view: DefinitionViewState, colours: DefinitionC
         Spacer(Modifier.width(12.dp))
         ToggleChip("Node ids", view.isNodeIds) { view.isNodeIds = !view.isNodeIds }
         ToggleChip("RM properties", view.isRmOverlay) { view.isRmOverlay = !view.isRmOverlay }
-        ToggleChip(if (view.isShowRemoved) "Hide removed" else "Show removed", !view.isShowRemoved) { view.isShowRemoved = !view.isShowRemoved }
-        Spacer(Modifier.width(16.dp))
+        if (hasRemovedToggle)
+            ToggleChip(if (view.isShowRemoved) "Hide removed" else "Show removed", !view.isShowRemoved) { view.isShowRemoved = !view.isShowRemoved }
+        // the key of the colours, at the right end (not buttons)
+        Spacer(Modifier.weight(1f))
         StatusKey(colours)
         Text("RM", Modifier.padding(horizontal = 4.dp), color = colours.rmDefault, style = MaterialTheme.typography.labelMedium)
     }
