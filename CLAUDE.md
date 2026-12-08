@@ -63,8 +63,10 @@ Modules:
   which the config classes here refer to; also read by the
   command-line tools), made from the config files of earlier versions (`bmmwb.cfg.json`,
   `awb.cfg.json`) on the first start (`SplashConfig.migrateIfNeeded`): the logging level, the
-  `language` of the texts shown (e.g. of the terminologies), the single windows (`home_window`, and
-  the single item of `knowledge`'s `windows`: open or not, placement; `SingleWindowSettings`), and a section (`ConfigSection` of `appUtils`) per kind (`WindowKind`):
+  `language` of the texts shown (e.g. of the terminologies), the single windows (`home_window`:
+  `show_on_startup`, the opposite of the Home window's "Don't show again" checkbox, saved at once,
+  and its placement; the single item of `knowledge`'s `windows`: open or not, placement;
+  `SingleWindowSettings`), and a section (`ConfigSection` of `appUtils`) per kind (`WindowKind`):
   `WorkbenchConfig` for `WorkbenchApp` "Model" (`reference_models`, `current_reference_model`,
   and `reference_model_settings`: `windows`, `publishing_profiles`) and `AwbConfig` for `AwbApp`
   "Library" (`archetype_libraries`, `display_id_coding`, and `archetype_library_settings`: `windows`, `generation_settings`); the
@@ -74,7 +76,8 @@ Modules:
   Resources, Home), Exit, and the
   Window (the windows open) and Help (About, a window) menus; titles are
   `SPLASH WorkBench - <kind>: <resource>` (`windowTitle`). Closing the last window of the app ends
-  it; the windows are opened again next time, Home too if it was open, or if there are none.
+  it; the windows are opened again next time, and Home on every start unless its "Don't show
+  again" is ticked (or if there are no other windows).
   Packaged by Compose `nativeDistributions` (`packageName` `splash-wb`).
 
 The plan (Task22, `.claude/Task22.md`): one app, Splash-WB, with a window kind each for models,

@@ -55,6 +55,10 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
     /** The Knowledge Resources window: the terminologies and units. */
     val knowledge: SingleWindow<KnowledgeWindow> = SingleWindow(KnowledgeWindow(config.knowledge) { language }, config.knowledge)
 
+    /** True to show the Home window when the application starts (false: "Don't show again" ticked), kept in the config. */
+    var showHomeOnStartup: Boolean by mutableStateOf(config.home.showOnStartup)
+        private set
+
     /** True while the About window is open. */
     var isAboutShown: Boolean by mutableStateOf(false)
 
@@ -74,13 +78,15 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
     // ---- Windows ----
 
     /**
-     * Open the windows open when the application last ended: of each kind, and the single windows;
-     * and the Home window if there are none.
+     * Open the windows open when the application last ended: of each kind, and the Knowledge
+     * Resources; and the Home window unless "Don't show again" was ticked (or if there are no
+     * others).
      */
     fun openInitialWindows() {
         kinds.forEach { it -> it.openSavedWindows() }
-        singleWindows.filter { it -> it.settings.isOpen }.forEach { it -> it.show() }
-        if (windowCount == 0)
+        if (knowledge.settings.isOpen)
+            knowledge.show()
+        if (showHomeOnStartup || windowCount == 0)
             home.show()
         config.loadError?.let { it -> Logger.error { "Cannot read the config file ${config.file.path}: $it" } }
     }
@@ -99,11 +105,20 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
         knowledge.show()
     }
 
+    /** Show the Home window when the application starts if [show] (the opposite of its "Don't show again"), saved in the config. */
+    fun changeShowHomeOnStartup(show: Boolean) {
+        showHomeOnStartup = show
+        config.reloadIfChanged()
+        config.home.showOnStartup = show
+        config.save()?.let { it -> Logger.warn { "Cannot save the config: $it" } }
+    }
+
     /** Show texts in [language] (null for the default), saved in the config. */
     fun changeLanguage(language: String?) {
         this.language = language
         config.reloadIfChanged()
         config.language = language
+        config.home.showOnStartup = showHomeOnStartup
         config.save()?.let { it -> Logger.warn { "Cannot save the config: $it" } }
     }
 
@@ -123,6 +138,7 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
     override fun reloadConfig() {
         if (config.reloadIfChanged()) {
             language = config.language
+            showHomeOnStartup = config.home.showOnStartup
             config.loadError?.let { it -> Logger.error { "Cannot read the config file ${config.file.path}: $it" } }
         }
         kinds.forEach { it -> it.reloadConfigIfChanged() }
@@ -139,6 +155,7 @@ class SplashWbApp(config: SplashWbConfig, scope: CoroutineScope, onExit: () -> U
         config.reloadIfChanged()
         singleWindows.forEach { it -> it.keepInSettings() }
         config.language = language
+        config.home.showOnStartup = showHomeOnStartup
         config.save()?.let { it -> Logger.warn { "Cannot save the config: $it" } }
         kinds.forEach { it -> it.shutDown() }
         onExit()

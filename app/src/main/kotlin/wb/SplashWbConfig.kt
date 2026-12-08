@@ -30,11 +30,11 @@ class SplashWbConfig(file: File) : JsonConfigFile(file) {
     /** The config of the Library windows. */
     val libraries: AwbConfig = AwbConfig(this)
 
-    /** The Home window. */
-    val home: SingleWindowSettings = SingleWindowSettings(HOME_WIDTH, HOME_HEIGHT)
+    /** The Home window: shown on startup unless [SingleWindowSettings.showOnStartup] is false ("Don't show again"). */
+    val home: SingleWindowSettings = SingleWindowSettings(HOME_WIDTH, HOME_HEIGHT, isStartupWindow = true)
 
-    /** The Knowledge Resources window. */
-    val knowledge: SingleWindowSettings = SingleWindowSettings(KNOWLEDGE_WIDTH, KNOWLEDGE_HEIGHT)
+    /** The Knowledge Resources window: shown on startup if it was open when the application last ended. */
+    val knowledge: SingleWindowSettings = SingleWindowSettings(KNOWLEDGE_WIDTH, KNOWLEDGE_HEIGHT, isStartupWindow = false)
 
     /** The language of the texts shown (e.g. of the terminologies); null for the default (`en`). */
     var language: String? = null
@@ -78,17 +78,23 @@ class SplashWbConfig(file: File) : JsonConfigFile(file) {
 }
 
 /**
- * The settings of a single window of the application (e.g. Home), of [defaultWidth] by
- * [defaultHeight] if not given: whether it was open when the application last ended ([isOpen]),
- * and its [placement] (null if never shown). In the config file: `{ open, x, y, width, height }`.
+ * The settings of a single window of the application, of [defaultWidth] by [defaultHeight] if not
+ * given: its [placement] (null if never shown); and, for a startup window ([isStartupWindow], e.g.
+ * Home), whether it is shown when the application starts ([showOnStartup], `show_on_startup`),
+ * else whether it was open when the application last ended ([isOpen], `open`). In the config
+ * file: `{ open | show_on_startup, x, y, width, height }`.
  */
-class SingleWindowSettings(defaultWidth: Int, defaultHeight: Int) {
+class SingleWindowSettings(defaultWidth: Int, defaultHeight: Int, isStartupWindow: Boolean) {
 
     private val defaultWidth: Int = defaultWidth
 
     private val defaultHeight: Int = defaultHeight
 
+    val isStartupWindow: Boolean = isStartupWindow
+
     var isOpen: Boolean = false
+
+    var showOnStartup: Boolean = true
 
     var placement: WindowPlacement? = null
 
@@ -96,12 +102,15 @@ class SingleWindowSettings(defaultWidth: Int, defaultHeight: Int) {
     fun read(member: JsonObject?) {
         fun int(key: String): Int? = (member?.get(key) as? JsonPrimitive)?.intOrNull
         isOpen = (member?.get(OPEN) as? JsonPrimitive)?.booleanOrNull ?: false
+        showOnStartup = (member?.get(SHOW_ON_STARTUP) as? JsonPrimitive)?.booleanOrNull ?: true
         placement = member?.let { _ -> WindowPlacement(int(X), int(Y), int(WIDTH) ?: defaultWidth, int(HEIGHT) ?: defaultHeight) }
     }
 
     /** The member of the config file. */
     fun toJson(): JsonObject {
-        val members = linkedMapOf<String, JsonElement>(OPEN to JsonPrimitive(isOpen))
+        val members = linkedMapOf<String, JsonElement>(
+            if (isStartupWindow) SHOW_ON_STARTUP to JsonPrimitive(showOnStartup) else OPEN to JsonPrimitive(isOpen)
+        )
         placement?.let { it ->
             it.x?.let { x -> members[X] = JsonPrimitive(x) }
             it.y?.let { y -> members[Y] = JsonPrimitive(y) }
@@ -113,6 +122,7 @@ class SingleWindowSettings(defaultWidth: Int, defaultHeight: Int) {
 
     private companion object {
         const val OPEN: String = SplashConfig.Window.OPEN
+        const val SHOW_ON_STARTUP: String = SplashConfig.Window.SHOW_ON_STARTUP
         const val X: String = SplashConfig.Window.X
         const val Y: String = SplashConfig.Window.Y
         const val WIDTH: String = SplashConfig.Window.WIDTH

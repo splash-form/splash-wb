@@ -69,27 +69,38 @@ class SplashWbAppTest {
         val second = app()
         second.openInitialWindows()
         assertTrue(second.knowledge.isOpen)
-        assertFalse(second.home.isOpen)
+        // Home shown on startup whether closed or not (see homeIsShownOnStartupUnlessNotToBeShownAgain)
+        assertTrue(second.home.isOpen)
         assertEquals("sv", second.language)
     }
 
     @Test
-    fun homeIsKeptOpenWithItsPlacementOverSessions() {
+    fun homeIsShownOnStartupUnlessNotToBeShownAgain() {
         val first = app()
         first.openInitialWindows()
         first.models.openNewWindow()
+        // closed at exit: shown again next time all the same
+        first.close(first.home)
         first.requestExit()
-        assertEquals(1, exits)
         val config = SplashWbConfig(File(dir, "splash-wb.cfg.json"))
-        assertTrue(config.home.isOpen)
+        assertTrue(config.home.showOnStartup)
         assertTrue(config.home.placement != null)
 
-        config.home.placement = WindowPlacement(10, 20, 700, 500)
-        config.home.isOpen = false
-        config.save()
-        // Home was closed, but there are no other windows: it is shown
         val second = app()
         second.openInitialWindows()
         assertTrue(second.home.isOpen)
+        // "Don't show again": saved at once
+        second.changeShowHomeOnStartup(false)
+        assertFalse(SplashWbConfig(File(dir, "splash-wb.cfg.json")).home.showOnStartup)
+        second.models.openNewWindow()
+        second.requestExit()
+
+        val third = app()
+        third.openInitialWindows()
+        // no other windows (the Model window showed nothing): Home all the same
+        assertTrue(third.home.isOpen)
+        third.models.openNewWindow()
+        third.close(third.home)
+        assertFalse(third.home.isOpen)
     }
 }

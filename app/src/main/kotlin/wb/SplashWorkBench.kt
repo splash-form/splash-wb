@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -117,7 +118,7 @@ private fun HomeWindowView(app: SplashWbApp, icon: Painter) {
                     Text(PRODUCT_NAME, style = MaterialTheme.typography.headlineMedium)
                 }
                 HorizontalDivider()
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     HomeList(
                         "Models",
                         app.models.config.referenceModels.toList(),
@@ -139,6 +140,16 @@ private fun HomeWindowView(app: SplashWbApp, icon: Painter) {
                         "",
                         Modifier.weight(1f)
                     ) { it -> app.showKnowledge(KnowledgeKind.entries.first { kind -> kind.title == it }) }
+                }
+                HorizontalDivider()
+                // shown on every startup unless ticked; Window > Home shows it at any time
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = !app.showHomeOnStartup, onCheckedChange = { it -> app.changeShowHomeOnStartup(!it) })
+                    Text(
+                        "Don't show again",
+                        Modifier.clickable { app.changeShowHomeOnStartup(!app.showHomeOnStartup) },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
         }
