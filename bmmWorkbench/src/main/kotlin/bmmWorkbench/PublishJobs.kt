@@ -34,6 +34,8 @@ enum class JobParameter(key: String, label: String, type: JobParameterType, defa
     OUTPUT(SplashConfig.Publishing.OUTPUT, "Output directory", JobParameterType.DIRECTORY, JsonPrimitive("")),
     NAV_GEN(SplashConfig.Publishing.NAV_GEN, "Generate navigation files", JobParameterType.BOOLEAN, JsonPrimitive(false)),
     BMML_GEN(SplashConfig.Publishing.BMML_GEN, "Generate BMML files", JobParameterType.BOOLEAN, JsonPrimitive(false)),
+    TERMINOLOGY(SplashConfig.Publishing.TERMINOLOGY, "Terminology repository", JobParameterType.DIRECTORY, JsonPrimitive("")),
+    KNOWLEDGE(SplashConfig.Publishing.KNOWLEDGE, "Knowledge repository", JobParameterType.DIRECTORY, JsonPrimitive("")),
     COMPILER_REPORTING_LEVEL(SplashConfig.Publishing.COMPILER_REPORTING_LEVEL, "Compiler reporting level", JobParameterType.CHOICE, JsonPrimitive("warn"), listOf("warn", "error"));
 
     val key: String = key
@@ -63,7 +65,10 @@ enum class JobParameter(key: String, label: String, type: JobParameterType, defa
 enum class PublisherKind(key: String, title: String, parameters: List<JobParameter>) {
     ANTORA(
         SplashConfig.Publishing.ANTORA_PUBLISHER, "Antora",
-        listOf(JobParameter.SOURCE, JobParameter.OUTPUT, JobParameter.NAV_GEN, JobParameter.BMML_GEN, JobParameter.COMPILER_REPORTING_LEVEL)
+        listOf(
+            JobParameter.SOURCE, JobParameter.OUTPUT, JobParameter.NAV_GEN, JobParameter.BMML_GEN,
+            JobParameter.TERMINOLOGY, JobParameter.KNOWLEDGE, JobParameter.COMPILER_REPORTING_LEVEL
+        )
     ),
     IKM(
         SplashConfig.Publishing.IKM_PUBLISHER, "IKM",
@@ -139,6 +144,8 @@ private fun publish(kind: PublisherKind, settings: JobSettings, repository: BmmR
     BmmPublisherSettings.output = output
     BmmPublisherSettings.navGen = kind.parameters.contains(JobParameter.NAV_GEN) && JobParameter.NAV_GEN.booleanIn(settings)
     BmmPublisherSettings.bmmlGen = kind.parameters.contains(JobParameter.BMML_GEN) && JobParameter.BMML_GEN.booleanIn(settings)
+    BmmPublisherSettings.terminology = if (kind.parameters.contains(JobParameter.TERMINOLOGY)) JobParameter.TERMINOLOGY.stringIn(settings).trim() else ""
+    BmmPublisherSettings.knowledge = if (kind.parameters.contains(JobParameter.KNOWLEDGE)) JobParameter.KNOWLEDGE.stringIn(settings).trim() else ""
     if (repository.items.isEmpty())
         compile(repository, logger, logLevel(JobParameter.COMPILER_REPORTING_LEVEL.stringIn(settings)))
     if (repository.bmmCompiler.phaseFailed || repository.items.isEmpty()) {
