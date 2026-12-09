@@ -150,7 +150,7 @@ class KnowledgeState(openResource: (KnowledgeResource) -> Unit) {
 
     /** Read the repositories again (from the same directories), keeping what is expanded in the trees. */
     fun reload() {
-        TerminologyEnv.configure(TerminologyEnv.terminologyDir, TerminologyEnv.unitsDir)
+        TerminologyEnv.configure(TerminologyEnv.terminologyDir, TerminologyEnv.knowledgeDir)
         access = TerminologyEnv.access
         terminologyTree = TreeState(TerminologyTreeSource(access), terminologyTree)
         unitsTree = TreeState(UnitsTreeSource(), unitsTree)

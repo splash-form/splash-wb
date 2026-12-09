@@ -63,7 +63,7 @@ Installers for Windows, macOS and Linux, each with its own Java runtime (nothing
 * On the first start, the Home window lists what the config holds: nothing yet, in a new config.
 * To add a reference model, open a Model window (*File > New Model window*), then *File > Open BMM repository...*: a BMM repository is a directory of BMML models, e.g. https://github.com/splashlang/splashlang-bmm[splashlang-bmm^].
 * To add an archetype library, open a Library window (*File > New Library window*), then *File > Add library...*: a library is a directory with a library definition file (`_repo.json`) and its sources (ADL 2 in `adl2/`, ADL 1.4 in `adl14/`).
-* For Knowledge Resources and for checking value sets, set the directories of the SPLASH https://github.com/splashlang/terminology[terminology^] and https://github.com/splashlang/units[units^] repositories in the config (*File > Settings...*).
+* For Knowledge Resources and for checking value sets, set the directories of the SPLASH https://github.com/splashlang/terminology[terminology^] and https://github.com/splashlang/knowledge[knowledge^] (units) repositories in the config (*File > Settings...*).
 * The windows open when the WorkBench ends are opened again next time.
 
 == The SPLASH toolchain
@@ -76,7 +76,7 @@ The SPLASH tools are four repositories, each building on the ones before it:
 | The ANTLR grammars shared by the parsers (identifiers, primitive types and values), the ODIN parser, common utilities, and the config file of the SPLASH tools.
 
 | https://github.com/splash-form/bmm-tools[bmm-tools^]
-| BMM: the meta-model, the BMML parser and compiler, the expression language, the specification and ontology publishers, and the terminology and units repositories.
+| BMM: the meta-model, the BMML parser and compiler, the expression language, the specification and ontology publishers, and the terminology and knowledge (units) repositories.
 
 | https://github.com/splash-form/amm-tools[amm-tools^]
 | Archetypes (ADL 2 / AOM 2): parsing, compiling, flattening, templates and operational templates, ADL 1.4 conversion, exports and reports; the `awb` command-line tool.
@@ -176,11 +176,12 @@ The WorkBench and the command-line tools of the other repositories share one con
 | `global_logging_level` | The logging level (`warn` by default).
 | `reference_models`, `current_reference_model` | The BMM repositories, by name, and the one opened last.
 | `archetype_libraries` | The archetype libraries (`locations`, by name; `current_library_name`).
-| `terminology` | The terminology and units repositories (`repository`, `units_repository`), and the terminology namespaces and URL templates of the archetype tools.
+| `terminology` | The terminology repository (`repository`), and the terminology namespaces and URL templates of the archetype tools.
 | `language`, `display_id_coding` | The language of the texts shown (e.g. of the terminologies), and how codes are shown (`adl2` or `adl14`).
 | `reference_model_settings` | The Model windows (`windows`) and the publishing jobs (`publishing_profiles`).
 | `archetype_library_settings` | The Library windows (`windows`) and the settings of their outputs (`generation_settings`).
-| `home_window`, `knowledge` | The Home window (`show_on_startup`, placement) and the Knowledge Resources window.
+| `knowledge` | The knowledge repository (`repository`; its units in its `units` directory), and the Knowledge Resources window (`windows`).
+| `home_window` | The Home window (`show_on_startup`, placement).
 | `archetype_tools` | The settings of the `awb` command-line tool (amm-tools).
 |===
 

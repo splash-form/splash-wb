@@ -41,7 +41,7 @@ class SplashWbConfig(file: File) : JsonConfigFile(file) {
 
     override val knownMembers: Set<String> = setOf(HOME, KNOWLEDGE, SplashConfig.LANGUAGE)
 
-    /** Members of [KNOWLEDGE] other than its windows, kept as they are. */
+    /** Members of [KNOWLEDGE] other than its windows (e.g. the directory of the knowledge repository, read by `TerminologyEnv`), kept as they are. */
     private var otherKnowledgeMembers: Map<String, JsonElement> = emptyMap()
 
     init {
@@ -59,8 +59,9 @@ class SplashWbConfig(file: File) : JsonConfigFile(file) {
     override fun writeMembers(members: MutableMap<String, JsonElement>) {
         language?.let { it -> members[SplashConfig.LANGUAGE] = JsonPrimitive(it) }
         members[HOME] = home.toJson()
-        // the single Knowledge Resources window, as the windows of the other kinds
-        members[KNOWLEDGE] = JsonObject(linkedMapOf<String, JsonElement>(SplashConfig.WINDOWS to JsonArray(listOf(knowledge.toJson()))) + otherKnowledgeMembers)
+        // the other members (e.g. the repository) first, then the single Knowledge Resources window,
+        // as the windows of the other kinds
+        members[KNOWLEDGE] = JsonObject(otherKnowledgeMembers + (SplashConfig.WINDOWS to JsonArray(listOf(knowledge.toJson()))))
     }
 
     companion object {

@@ -7,7 +7,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.splashform.terminology.TerminologyEnv
+import org.splashform.grammarUtils.config.SplashConfig
 import org.splashform.terminologyUi.KnowledgeKind
 import org.splashform.wb.SplashWbApp
 import org.splashform.wb.SplashWbConfig
@@ -72,6 +75,19 @@ class SplashWbAppTest {
         // Home shown on startup whether closed or not (see homeIsShownOnStartupUnlessNotToBeShownAgain)
         assertTrue(second.home.isOpen)
         assertEquals("sv", second.language)
+    }
+
+    @Test
+    fun theKnowledgeRepositoryIsKeptWhenSaved() {
+        File(dir, "splash-wb.cfg.json").writeText("""{ "knowledge": { "repository": "/k/knowledge" } }""")
+        val app = app()
+        app.openInitialWindows()
+        app.showKnowledge(KnowledgeKind.UNITS)
+        app.requestExit()
+        val knowledge = SplashConfig.rootOf(File(dir, "splash-wb.cfg.json"))[SplashConfig.KNOWLEDGE]!!.jsonObject
+        // the repository first, as written, then the window
+        assertEquals(listOf(SplashConfig.Knowledge.REPOSITORY, SplashConfig.WINDOWS), knowledge.keys.toList())
+        assertEquals("/k/knowledge", knowledge[SplashConfig.Knowledge.REPOSITORY]!!.jsonPrimitive.content)
     }
 
     @Test
