@@ -1,0 +1,210 @@
+= splash-wb: the SPLASH WorkBench
+:toc: macro
+:toclevels: 1
+
+The SPLASH WorkBench (Splash-WB) is a desktop modelling tool for working with reference models (BMM), archetypes, templates, and terminology. The reference model defines the domain primitives, and it was originally conceived for working with SPLASH and openEHR. However, it can be used with health standards (e.g. HL7 FHIR), and other domains entirely, including finance and automotive.
+
+Status: in active development. Downloadable installers are planned; until then, build it from source (see <<Building from source>>).
+
+toc::[]
+
+== Features
+
+The WorkBench is an IDE-like application for working with BMM files, archetypes and templates. It has several kinds of windows:
+
+* *Home*: the reference models, archetype libraries and knowledge resources of the config.
+* *Reference Model (RM) windows*: reference models, one per BMM repository, a tree of the RMs, packages and classes; a page per class (specification, flat form, properties, clients, closure, ancestors, descendants, source, validity), the BMML source editable and compiled again on saving; moving classes between packages; the TODO/FIXME list; the publishing jobs (specifications into Antora, IKM ontologies).
+* *Archetype Library windows* (one per library): the tree of the archetypes, templates and template overlays, by RM class or by file; a page per artefact (description, terminology, definition, interface, slots, source, flat form, operational template, annotations, validity, ADL 1.4 conversion), its codes shown in ADL 2 or ADL 1.4 form; compiling in the background; exports, reports and the knowledge graph; the conversion of ADL 1.4 repositories (archetypes, OET and Archetype Designer templates); the TODO/FIXME list.
+* *Knowledge Resources*: various ISO, IANA, openEHR and SPLASH terminologies (code systems, code sets, terminologies, value sets) and units repositories, browsed and searched, in the language chosen.
+
+The windows work together: *Show in RM*, on an RM class of a library tree or an object of an archetype's definition, shows the class in a Model window; a value-set constraint of a BMM type shows the value set in Knowledge Resources. *File > Settings...*, in every window, opens the config file.
+
+=== A few tool views
+
+The RM tool - class specification.
+
+image::images/splash-sb-rm-openehr-entry.png[]
+
+The RM tool - class descendants.
+
+image::images/Splash-wb-rm-descendants.png[]
+
+he RM tool - class source.
+
+image::images/splash-wb-rm-source.png[]
+
+The RM tool - OPT.
+
+image::images/splash-wb-arch-opt.png[]
+
+The Knowledge tool - terminology.
+
+image::images/splash-wb-terminology.png[]
+
+The Knowledge tool - units.
+
+image::images/splash-wb-units.png[]
+
+The Archetype tool - exports.
+
+image::images/splash-wb-arch-export.png[]
+
+The Archetype tool - ADL1.4 conversion.
+
+image::images/splash-wb-adl14-conv.png[]
+
+== Installing
+
+Installers for Windows, macOS and Linux, each with its own Java runtime (nothing else to install), are planned. Until they are available, build and run the WorkBench from source (see <<Building from source>> and <<Running>>).
+
+== First run
+
+* The WorkBench reads its config from `~/.config/splash/splash-wb.cfg.json` (see <<Configuration>>), created on the first exit if there is none.
+* On the first start, the Home window lists what the config holds: nothing yet, in a new config.
+* To add a reference model, open a Model window (*File > New Model window*), then *File > Open BMM repository...*: a BMM repository is a directory of BMML models, e.g. https://github.com/splashlang/splashlang-bmm[splashlang-bmm^].
+* To add an archetype library, open a Library window (*File > New Library window*), then *File > Add library...*: a library is a directory with a library definition file (`_repo.json`) and its sources (ADL 2 in `adl2/`, ADL 1.4 in `adl14/`).
+* For Knowledge Resources and for checking value sets, set the directories of the SPLASH https://github.com/splashlang/terminology[terminology^] and https://github.com/splashlang/units[units^] repositories in the config (*File > Settings...*).
+* The windows open when the WorkBench ends are opened again next time.
+
+== The SPLASH toolchain
+
+The SPLASH tools are four repositories, each building on the ones before it:
+
+[cols="1,4"]
+|===
+| https://github.com/splash-form/grammar-tools[grammar-tools^]
+| The ANTLR grammars shared by the parsers (identifiers, primitive types and values), the ODIN parser, common utilities, and the config file of the SPLASH tools.
+
+| https://github.com/splash-form/bmm-tools[bmm-tools^]
+| BMM: the meta-model, the BMML parser and compiler, the expression language, the specification and ontology publishers, and the terminology and units repositories.
+
+| https://github.com/splash-form/amm-tools[amm-tools^]
+| Archetypes (ADL 2 / AOM 2): parsing, compiling, flattening, templates and operational templates, ADL 1.4 conversion, exports and reports; the `awb` command-line tool.
+
+| https://github.com/splash-form/splash-wb[splash-wb^]
+| The SPLASH WorkBench, the desktop application over all of the above.
+|===
+
+Dependencies run one way: grammar-tools → bmm-tools → amm-tools → splash-wb. Each repository includes the ones before it as Gradle https://docs.gradle.org/current/userguide/composite_builds.html[composite builds^], so they are cloned side by side in one parent directory, and a change in any of them is picked up at once, with no publishing step.
+
+== Contents
+
+Contents of this repository.
+
+[cols="1,4"]
+|===
+| Module | Contents
+
+| `app`
+| The application (`org.splashform.wb.SplashWorkBench`): the host of the kinds of windows, the Home and Knowledge Resources windows, the shared menus, the app config, and the installers' packaging.
+
+| `bmmWorkbench`
+| The Model windows (reference models), and the publishing jobs.
+
+| `awbGui`
+| The Library windows (archetype libraries), and their tools (export, reports, knowledge graph, ADL 1.4 conversion, TODO/FIXME, ADL 1.4 codes).
+
+| `terminologyUi`
+| The views of the terminology and units repositories (trees, search, resource views).
+
+| `bmmUi`
+| The BMM views shared by the windows: icons, class closure trees.
+
+| `appUtils`
+| The application elements shared by the windows: the config file and its sections, window frames, main window state and layout, tool windows, the platform services (editor, file manager, directory chooser), the common dialogs.
+
+| `workbenchUi`
+| Generic UI components: trees and tree-tables, tables, tabs, split panes, the code editor, the console, Markdown, icons.
+|===
+
+== Requirements
+
+* A JDK to run Gradle (17 or later). The build itself targets Java 17, and downloads that JDK if it is missing (Gradle toolchains, with the Foojay resolver).
+* Git.
+* Clones of https://github.com/splash-form/grammar-tools[grammar-tools^], https://github.com/splash-form/bmm-tools[bmm-tools^] and https://github.com/splash-form/amm-tools[amm-tools^] beside this one.
+
+== Getting the source
+
+[source,shell]
+----
+mkdir splashform && cd splashform
+git clone https://github.com/splash-form/grammar-tools.git
+git clone https://github.com/splash-form/bmm-tools.git
+git clone https://github.com/splash-form/amm-tools.git
+git clone https://github.com/splash-form/splash-wb.git
+----
+
+== Building from source
+
+The repository includes the Gradle wrapper:
+
+[source,shell]
+----
+cd splash-wb
+./gradlew build    # compile and test (the sibling repositories included)
+./gradlew test     # the tests only
+./gradlew clean
+----
+
+The build includes grammar-tools, bmm-tools and amm-tools as composite builds (see `settings.gradle.kts`), referring to their modules by coordinate. UI is https://www.jetbrains.com/compose-multiplatform/[Compose Multiplatform^] for the desktop, which needs Google's Maven repository (declared in `settings.gradle.kts`).
+
+To build an installer for the platform you are on (`.deb`, `.dmg` or `.msi`, with its own Java runtime):
+
+[source,shell]
+----
+./gradlew :app:packageDistributionForCurrentOS
+----
+
+== Running
+
+[source,shell]
+----
+./gradlew :app:run                                 # with ~/.config/splash/splash-wb.cfg.json
+./gradlew :app:run --args="--cfg <config file>"    # with another config file
+----
+
+In IntelliJ IDEA, the same can be run as a Kotlin run configuration of the main class `org.splashform.wb.SplashWorkBench` (module `splash-wb.app.main`), or by the run icon beside `main` in `app/src/main/kotlin/wb/SplashWorkBench.kt`.
+
+== Configuration
+
+The WorkBench and the command-line tools of the other repositories share one config file, `~/.config/splash/splash-wb.cfg.json`, which the WorkBench keeps (windows, settings) and which can be edited by hand (*File > Settings...*; read again when a window is next focused). Its main members:
+
+[cols="1,3"]
+|===
+| Member | Contents
+
+| `global_logging_level` | The logging level (`warn` by default).
+| `reference_models`, `current_reference_model` | The BMM repositories, by name, and the one opened last.
+| `archetype_libraries` | The archetype libraries (`locations`, by name; `current_library_name`).
+| `terminology` | The terminology and units repositories (`repository`, `units_repository`), and the terminology namespaces and URL templates of the archetype tools.
+| `language`, `display_id_coding` | The language of the texts shown (e.g. of the terminologies), and how codes are shown (`adl2` or `adl14`).
+| `reference_model_settings` | The Model windows (`windows`) and the publishing jobs (`publishing_profiles`).
+| `archetype_library_settings` | The Library windows (`windows`) and the settings of their outputs (`generation_settings`).
+| `home_window`, `knowledge` | The Home window (`show_on_startup`, placement) and the Knowledge Resources window.
+| `archetype_tools` | The settings of the `awb` command-line tool (amm-tools).
+|===
+
+All the keys are defined in `SplashConfig` (grammar-tools, module `grammarUtils`).
+
+== Development
+
+* Open the repository in IntelliJ IDEA as a Gradle project: it shows the modules of the sibling repositories beside its own, so changes across them can be made, built and run together.
+* The shared build logic is in convention plugins in `buildSrc`; dependency versions are in `gradle.properties`. The build uses the Gradle build and configuration caches.
+* `CLAUDE.md` holds detailed notes on the modules and the windows; `.claude/Task22.md` describes how the application came about (one app from the earlier BMM and archetype workbenches) and its design.
+
+== Documentation
+
+* https://specifications.openehr.org/releases/LANG/development/bmm3.html[BMM specification^]
+* https://specifications.openehr.org/releases/AM/development/ADL2.html[ADL 2 specification^]
+* https://specifications.openehr.org/releases/AM/development/AOM2.html[AOM 2 specification^]
+* https://www.jetbrains.com/compose-multiplatform/[Compose Multiplatform^]
+
+== Licence
+
+GNU Affero General Public License, version 3: see link:LICENSE[LICENSE].
+
+Copyright (c) 2026 Ars Semantica, UK.
+
+== Contributing
+
+Issues and pull requests are welcome on https://github.com/splash-form/splash-wb[GitHub^]. Please open an issue to discuss a significant change before starting on it.
