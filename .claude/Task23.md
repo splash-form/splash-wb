@@ -7,7 +7,8 @@ helps the user check out the minimum content it needs:
 
 * the openEHR BMM models: https://github.com/splashlang/openehr-bmm;
 * the SPLASH terminology repository: https://github.com/splashlang/terminology;
-* the SPLASH units repository: https://github.com/splashlang/units;
+* the SPLASH knowledge repository: https://github.com/splashlang/knowledge (the units, in its `units`
+  folder);
 * the CKM master repository, https://github.com/splashlang/splash-ckm: the openEHR CKM mirror in
   SPLASH master format, as the first archetype library.
 
@@ -180,8 +181,8 @@ given app version gets content it was tested with:
       "ref": "main", "dir": "openehr/openehr-bmm", "required": true },
     { "name": "terminology", "role": "terminology", "url": "https://github.com/splashlang/terminology.git",
       "ref": "main", "dir": "splash/terminology", "required": true },
-    { "name": "units", "role": "units", "url": "https://github.com/splashlang/units.git",
-      "ref": "main", "dir": "splash/units", "required": true },
+    { "name": "knowledge", "role": "knowledge", "url": "https://github.com/splashlang/knowledge.git",
+      "ref": "main", "dir": "splash/knowledge", "required": true },
     { "name": "ckm", "role": "archetype_library", "url": "https://github.com/splashlang/splash-ckm.git",
       "ref": "main", "dir": "openehr/splash-ckm", "required": true,
       "submodules": "optional", "size_mb": 130 },
@@ -215,7 +216,7 @@ Fixed (2026-12-08, in the local repository, to be committed and pushed):
 ### The steps
 
 1. **Workspace folder:** the folder on the user's machine into which the setup clones the content
-   repositories, one sub-folder each (`openehr/openehr-bmm`, `splash/terminology`, `splash/units`,
+   repositories, one sub-folder each (`openehr/openehr-bmm`, `splash/terminology`, `splash/knowledge`,
    `openehr/splash-ckm`, ...). Default `~/SPLASH` (`%USERPROFILE%\SPLASH` on Windows); chosen with
    the directory chooser; must be empty or an existing workspace (repositories already there are
    reused, not cloned again: checked by their remote URL).
@@ -226,7 +227,7 @@ Fixed (2026-12-08, in the local repository, to be committed and pushed):
 4. **Configure:** write the config file (`SplashConfig` keys):
    * `reference_model` → `reference_models` (`name` → its directory), the first one
      `current_reference_model`;
-   * `terminology` → `terminology.repository`; `units` → `terminology.units_repository`;
+   * `terminology` → `terminology.repository`; `knowledge` → `knowledge.repository`;
    * `archetype_library` → `archetype_libraries.locations` (by the library key from its
      `_repo.json`, as File > Add library... does), the first one `current_library_name`;
    * existing members of the config kept (an existing config is updated, not replaced).
