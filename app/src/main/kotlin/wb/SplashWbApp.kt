@@ -9,6 +9,14 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.MenuBarScope
 import androidx.compose.ui.window.MenuScope
+import androidx.compose.ui.window.WindowPosition
+import java.awt.Rectangle
+import java.awt.Toolkit
+import java.awt.Window
+import javax.swing.JFrame
+import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
 import org.splashform.appUtils.AppHost
@@ -226,9 +234,61 @@ class SingleWindow<W : AppWindow>(window: W, settings: SingleWindowSettings) {
     }
 }
 
-/** The Home window of the application, placed and sized as [settings] say. */
+/**
+ * The Home window of the application, placed as [settings] say, of their width; its height fitted
+ * to its contents (see [fitToContents]), its lists scrolling if they do not fit on the screen.
+ */
 class HomeWindow(settings: SingleWindowSettings) :
     AppWindow(settings.placement, DpSize(SplashWbConfig.HOME_WIDTH.dp, SplashWbConfig.HOME_HEIGHT.dp)) {
 
     override val resource: String? = null
+
+    /** The height of all the lists (reference models, libraries, knowledge resources), in dp; 0 until measured. */
+    var listsHeight: Float by mutableStateOf(0f)
+
+    /** The height of the area showing the lists (scrolling them), in dp, as last measured. */
+    var listsViewportHeight: Float = 0f
+
+    /** The height of the content of the window (below its menu bar), in dp, as last measured. */
+    var contentHeight: Float = 0f
+
+    override fun onFramed() {
+        fitToContents()
+    }
+
+    /**
+     * Make the window as high as its contents need ([listsHeight] and the rest of the content),
+     * but no higher than the usable area of its screen (without task bars, docks, ...), moved up
+     * if it would go below it. Nothing until shown and its contents measured.
+     */
+    fun fitToContents() {
+        val window = awtWindow ?: return
+        if (listsHeight <= 0f || contentHeight <= 0f || !window.isShowing)
+            return
+        val insets = window.insets
+        val menuBarHeight = (window as? JFrame)?.jMenuBar?.height ?: 0
+        val wanted = contentHeight - listsViewportHeight + listsHeight + insets.top + insets.bottom + menuBarHeight
+        val screen = usableScreenArea(window)
+        val height = ceil(min(wanted, (screen.height - 2 * SCREEN_MARGIN).toFloat()))
+        windowState.size = DpSize(windowState.size.width, height.dp)
+        val position = windowState.position as? WindowPosition.Absolute
+        val x = position?.x?.value ?: window.x.toFloat()
+        val y = position?.y?.value ?: window.y.toFloat()
+        val bottom = (screen.y + screen.height - SCREEN_MARGIN).toFloat()
+        if (y + height > bottom)
+            windowState.position = WindowPosition(x.dp, max(screen.y.toFloat(), bottom - height).dp)
+    }
+
+    private companion object {
+        /** The space kept between the window and the edges of the usable area of the screen. */
+        const val SCREEN_MARGIN: Int = 16
+
+        /** The area of the screen of [window] that windows can use (without task bars, docks, menu bars). */
+        fun usableScreenArea(window: Window): Rectangle {
+            val configuration = window.graphicsConfiguration
+            val bounds = configuration.bounds
+            val insets = Toolkit.getDefaultToolkit().getScreenInsets(configuration)
+            return Rectangle(bounds.x + insets.left, bounds.y + insets.top, bounds.width - insets.left - insets.right, bounds.height - insets.top - insets.bottom)
+        }
+    }
 }

@@ -34,14 +34,23 @@ fun ToolButton(iconName: String, tooltip: String, enabled: Boolean = true, onCli
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ToolButton(icon: Painter?, tooltip: String, enabled: Boolean = true, onClick: () -> Unit) {
+    TooltipBox(tooltip) {
+        Box(Modifier.clip(RoundedCornerShape(4.dp)).clickable(enabled = enabled) { onClick() }.padding(4.dp)) {
+            icon?.let { it -> IconImage(it, Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) }
+        }
+    }
+}
+
+/** [content], with [tooltip] shown when the cursor rests on it, as on the tool buttons. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun TooltipBox(tooltip: String, content: @Composable () -> Unit) {
     TooltipArea(
         tooltip = { ToolTip(tooltip) },
         delayMillis = TOOL_TOOLTIP_DELAY_MILLIS,
         tooltipPlacement = TooltipPlacement.CursorPoint(offset = DpOffset(0.dp, 16.dp))
     ) {
-        Box(Modifier.clip(RoundedCornerShape(4.dp)).clickable(enabled = enabled) { onClick() }.padding(4.dp)) {
-            icon?.let { it -> IconImage(it, Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) }
-        }
+        content()
     }
 }
 

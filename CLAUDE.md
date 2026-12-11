@@ -55,9 +55,12 @@ Modules:
   `compilerLock` for the BMM and archetype compilers, which share the reference models of
   `BmmEnv`; the window count over all kinds; exit, once each kind has had the user confirm
   dropping unsaved work), the single windows (`SingleWindow`: Home, the reference models,
-  libraries and knowledge resources of the config, to open, the reference models and libraries
-  each with a Forget button (`WorkbenchApp.forgetReferenceModel`, `AwbApp.forgetLibrary`: removed
-  from the config once confirmed, their files unchanged; refused while a window shows them); and the Knowledge Resources window,
+  libraries and knowledge resources of the config, to open, each with an Open in file system
+  button (its path as tooltip, `workbenchUi.TooltipBox`), the reference models and libraries also
+  with a Forget button (`WorkbenchApp.forgetReferenceModel`, `AwbApp.forgetLibrary`: removed from
+  the config once confirmed, their files unchanged; refused while a window shows them); its height
+  fitted to its contents, within the screen (`HomeWindow.fitToContents`, through
+  `PlacedWindow.onFramed`), the lists scrolling together beyond; and the Knowledge Resources window,
   `KnowledgeWindow`: the Terminology and Units trees of `terminologyUi` on the left, with their
   search, the resources in tabs on the right, the app-wide language, `SplashWbApp.language`), and
   its config `SplashWbConfig`: the config file of all the SPLASH tools,

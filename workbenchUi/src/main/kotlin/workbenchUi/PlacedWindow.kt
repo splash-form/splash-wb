@@ -52,18 +52,32 @@ open class PlacedWindow(placement: WindowPlacement?, defaultSize: DpSize) {
 
     /**
      * Size the content of the window to [initialContentSize], if any, once shown, waiting a while
-     * for the window manager to frame the window.
+     * for the window manager to frame the window (see [awaitFrame]); then [onFramed].
      */
     suspend fun fitContent() {
-        val size = initialContentSize ?: return
-        val window = awtWindow ?: return
+        val window = awaitFrame() ?: return
+        initialContentSize?.let { size ->
+            val insets = window.insets
+            windowState.size = DpSize(size.width + (insets.left + insets.right).dp, size.height + (insets.top + insets.bottom).dp)
+        }
+        onFramed()
+    }
+
+    /** Done once the window is shown and framed, and its content sized (e.g. to fit it to its content); nothing by default. */
+    protected open fun onFramed() {}
+
+    /**
+     * The window of the platform once shown and framed by the window manager (its insets known),
+     * waiting a while for it; null if not shown.
+     */
+    protected suspend fun awaitFrame(): Window? {
+        val window = awtWindow ?: return null
         var waited = 0
         while (!(window.isShowing && window.insets.top > 0) && waited < FRAME_WAIT_MS) {
             delay(FRAME_POLL_MS)
             waited += FRAME_POLL_MS.toInt()
         }
-        val insets = window.insets
-        windowState.size = DpSize(size.width + (insets.left + insets.right).dp, size.height + (insets.top + insets.bottom).dp)
+        return window
     }
 
     /** The place of the window and the size of its content now. */
