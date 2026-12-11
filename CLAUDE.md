@@ -40,7 +40,8 @@ Modules:
   its console, expanded and pinned, status, loading, and the confirmation asked),
   `MainWindowLayout` (tool bar, content over the console, status bar, confirmation dialog),
   `ConsoleMenuItems` (View > Console, Pin console),
-  `AboutWindow`, `WorkbenchTheme`, `StatusBar`, `Confirmation`/`ConfirmationDialog`,
+  `AboutWindow`, `WorkbenchTheme` (Material 3, light or dark as the system; the scroll bars in its
+  colours, by `LocalScrollbarStyle`), `StatusBar`, `Confirmation`/`ConfirmationDialog`,
   `MessageDialog`, `PRODUCT_NAME` ("SPLASH WorkBench"). The SPLASH logo is in its resources
   (`icons/app/splash-logo.png`);
 * `bmmUi`: the BMM views shared by the workbenches (icons, class closure trees);

@@ -1,10 +1,13 @@
 package org.splashform.appUtils
 
+import androidx.compose.foundation.LocalScrollbarStyle
+import androidx.compose.foundation.ScrollbarStyle
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -13,17 +16,47 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 // ---- Theme ----
 
-/** The theme of the windows: Material 3, light or dark as the system is. */
+/**
+ * The theme of the windows: Material 3, light or dark as the system is; the scroll bars in its
+ * colours (see [workbenchScrollbarStyle]).
+ */
 @Composable
 fun WorkbenchTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme(), content = content)
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+        CompositionLocalProvider(LocalScrollbarStyle provides workbenchScrollbarStyle(), content = content)
+    }
 }
+
+/**
+ * The style of the scroll bars: in the colour of the text of the theme, so seen on light and dark
+ * backgrounds alike (Compose's default, nearly black, is not seen on dark ones), stronger when
+ * the cursor is on them.
+ */
+@Composable
+private fun workbenchScrollbarStyle(): ScrollbarStyle {
+    val colour = MaterialTheme.colorScheme.onSurface
+    return ScrollbarStyle(
+        minimalHeight = SCROLLBAR_MIN_LENGTH.dp,
+        thickness = SCROLLBAR_THICKNESS.dp,
+        shape = RoundedCornerShape((SCROLLBAR_THICKNESS / 2).dp),
+        hoverDurationMillis = SCROLLBAR_HOVER_MILLIS,
+        unhoverColor = colour.copy(alpha = SCROLLBAR_ALPHA),
+        hoverColor = colour.copy(alpha = SCROLLBAR_HOVER_ALPHA)
+    )
+}
+
+private const val SCROLLBAR_MIN_LENGTH: Int = 24
+private const val SCROLLBAR_THICKNESS: Int = 8
+private const val SCROLLBAR_HOVER_MILLIS: Int = 300
+private const val SCROLLBAR_ALPHA: Float = 0.3f
+private const val SCROLLBAR_HOVER_ALPHA: Float = 0.6f
 
 // ---- Status bar ----
 

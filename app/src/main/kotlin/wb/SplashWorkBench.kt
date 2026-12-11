@@ -4,7 +4,6 @@ package org.splashform.wb
 
 import org.splashform.appUtils.SettingsItem
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.ScrollbarStyle
 import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollbarAdapter
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -192,7 +190,7 @@ private fun HomeWindowView(app: SplashWbApp, icon: Painter) {
                             onOpenInFileSystem = { it -> openInFileSystem(it) }
                         ) { it -> app.showKnowledge(KnowledgeKind.entries.first { kind -> kind.title == it }) }
                     }
-                    VerticalScrollbar(rememberScrollbarAdapter(listsScroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight(), style = homeScrollbarStyle())
+                    VerticalScrollbar(rememberScrollbarAdapter(listsScroll), Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                 }
                 HorizontalDivider()
                 // shown on every startup unless ticked; Window > Home shows it at any time
@@ -252,20 +250,6 @@ private fun HomeList(
             }
         }
     }
-}
-
-/** The style of the scroll bar of the lists of the Home window: in the colours of the theme, so seen on dark backgrounds too. */
-@Composable
-private fun homeScrollbarStyle(): ScrollbarStyle {
-    val colour = MaterialTheme.colorScheme.onSurface
-    return ScrollbarStyle(
-        minimalHeight = 24.dp,
-        thickness = 8.dp,
-        shape = RoundedCornerShape(4.dp),
-        hoverDurationMillis = 300,
-        unhoverColor = colour.copy(alpha = 0.3f),
-        hoverColor = colour.copy(alpha = 0.6f)
-    )
 }
 
 /** A small button of an item of a list of the Home window, labelled [label]. */
