@@ -232,20 +232,23 @@ private fun HomeList(
     onForget: ((String, String) -> Unit)? = null,
     onOpen: (String) -> Unit
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // each item a group (name, path, buttons), the groups further apart
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ITEM_SPACING.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         if (items.isEmpty())
             Text(emptyText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         items.forEach { (name, path) ->
-            Column(Modifier.fillMaxWidth().clickable { onOpen(name) }.padding(vertical = 4.dp)) {
-                Text(name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
-                Text(path, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TooltipBox(File(path).absolutePath) {
-                    HomeItemButton("Open in file system") { onOpenInFileSystem(path) }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().clickable { onOpen(name) }.padding(vertical = 4.dp)) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(path, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                onForget?.let { it -> HomeItemButton("Forget") { it(name, path) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TooltipBox(File(path).absolutePath) {
+                        HomeItemButton("Open in file system") { onOpenInFileSystem(path) }
+                    }
+                    onForget?.let { it -> HomeItemButton("Forget") { it(name, path) } }
+                }
             }
         }
     }
@@ -276,6 +279,9 @@ private fun HomeItemButton(label: String, onClick: () -> Unit) {
 private const val CFG_OPTION: String = "--cfg"
 private const val LOGO_SIZE: Int = 56
 private const val ITEM_BUTTON_HEIGHT: Int = 26
+
+/** The space between the items of the lists of the Home window. */
+private const val ITEM_SPACING: Int = 16
 
 /** The space at the right of the lists of the Home window, for their scroll bar. */
 private const val SCROLLBAR_SPACE: Int = 12
