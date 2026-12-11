@@ -30,6 +30,9 @@ can't be distributed to user laptops": this task assumes a bundled private runti
 * Releases on GitHub Releases of `github.com/splash-form/splash-wb`; the tools are open source
   (AGPL 3), which Conveyor licenses free of charge.
 * The content repositories are public, cloned anonymously over HTTPS.
+* Windows signing (a trusted certificate, e.g. Azure Trusted Signing) comes before any release to
+  users beyond the developers, since most users cannot take the admin action a self-signed MSIX
+  needs; until then Windows testers use the zip (see 4, Signing).
 
 ## What Conveyor provides (from its documentation)
 
@@ -40,7 +43,7 @@ versions and names when implementing).
   Gradle plugin portal), from the repository `https://maven.hq.hydraulic.software`, declared in
   `pluginManagement` of `settings.gradle.kts`. It reads the main class, JVM options, description and
   vendor from the Compose Desktop plugin, and writes `generated.conveyor.conf` (task
-  `generateConveyorConfig`/`writeConveyorConfig`; `printConveyorConfig` prints it), included by the
+  `writeConveyorConfig`, into `app/`; `printConveyorConfig` prints it), included by the
   hand-written `conveyor.conf`.
 * **JDK:** taken from the Gradle Java toolchain (17), or an explicit
   `include required("/stdlib/jdk/17/openjdk.conf")` (not both). `app.jvm.modules` defaults to
@@ -81,7 +84,7 @@ versions and names when implementing).
 * `splash-wb/conveyor.conf` (hand-written, in the repository):
 
 ```hocon
-include required("generated.conveyor.conf")   // from the Compose app (main class, JVM options, ...)
+include required("app/generated.conveyor.conf")   // from the Compose app (main class, JVM options, ...)
 
 app {
   display-name = "SPLASH WorkBench"
@@ -103,7 +106,7 @@ app {
   site.github.oauth-token = ${env.GITHUB_TOKEN}
 }
 
-conveyor.compatibility-level = 17                    // as written by `conveyor` for the version used
+conveyor.compatibility-level = 22                    // Conveyor 22.4
 ```
 
   (Values to confirm against the Conveyor version used; `generated.conveyor.conf` is written by
@@ -154,9 +157,52 @@ Java 21 for the bundled runtime (decided):
 ### Local build
 
 ```shell
-./gradlew :app:generateConveyorConfig     # writes generated.conveyor.conf
-conveyor make site                        # all platforms, self-signed, into output/
+./gradlew assemble :app:writeConveyorConfig   # the jars, and app/generated.conveyor.conf
+conveyor --passphrase env:CONVEYOR_PASSPHRASE make site   # all platforms, self-signed, into output/
 ```
+
+### Phase 1 findings (2026-12-09)
+
+* Conveyor 22.4 (Linux tarball, in `~/.local/opt/conveyor-22.4`, `conveyor` in `~/.local/bin`);
+  the Gradle plugin `dev.hydraulic.conveyor` 2.0, from `https://maven.hq.hydraulic.software`
+  (`pluginManagement` of `settings.gradle.kts`).
+* The first run asks for the acceptance of Conveyor's licence (`--agree-to-license=1` without a
+  console) and for the root key (`conveyor keys generate`, with a passphrase; in
+  `~/.config/hydraulic/conveyor/defaults.conf`, with an `apple.csr`), the passphrase then given
+  with `--passphrase env:CONVEYOR_PASSPHRASE`. In CI: the key and the passphrase as secrets.
+* Compose: the platform configurations (`linuxAmd64`, `macAmd64`, `macAarch64`, `windowsAmd64`)
+  given the Compose runtimes of their platforms; Skiko's Android variant given a capability of its
+  own (a component metadata rule in `app/build.gradle.kts`), since the plugin's configurations
+  (some detached) ask for no `ui` attribute and could not choose between Skiko's variants
+  (`configurations.all { ui = awt }`, as in Conveyor's documentation, does not reach the detached
+  ones).
+* The app still declares `compose.desktop.currentOs` (for `./gradlew run`), so the Linux Skiko
+  runtime is also in the common inputs (about 10 MB unused on Windows and macOS).
+* The JDK: the generated config includes Conveyor's default for the toolchain's version
+  (`/stdlib/jdk/21/openjdk.conf`: OpenJDK 21.0.2, old); `conveyor.conf` empties the JDK inputs
+  (`app.jvm.<platform>.inputs`, the JDK only) and includes a current Temurin
+  (`/stdlib/jdk/21.0.12.1+1/eclipse.conf`), to be moved on with the Java 21 updates (the versions
+  available: `unzip -l lib/app/hydraulic.conveyor-*.jar | grep stdlib/jdk/21`).
+* The Java modules: `[ detect, java.sql, java.naming, jdk.charsets ]`; jdeps over all the jars
+  also lists `java.sql` (Jackson) and `java.instrument`, which Conveyor's detection left out.
+* `writeConveyorConfig` only lists the jars (`build/libs`): they must be built first (`assemble`),
+  else the packages hold stale ones.
+* The first `make site`: 33 minutes (the JDKs of all platforms downloaded, jdeps per platform);
+  the packages: about 90 MB (`.deb`) to 117 MB (macOS zip). Later runs, from Conveyor's cache
+  (`~/.cache/hydraulic`, ~10 GB): about 5 minutes.
+* Memory: the first `make site` met the OOM killer three times (62 GB, 2 GB swap). Conveyor with
+  its jdeps/jlink processes took ~5-7 GB at the peak; the rest was the browsers (~25 GB), the idle
+  Gradle and Kotlin daemons (~12 GB) and the IDE (~6 GB). Before a full build on a developer
+  machine: `./gradlew --stop` (and the Kotlin daemons), browsers kept small.
+* The Linux package (`.tar.gz`) checked: the runtime has `java.sql`, `java.naming`,
+  `jdk.charsets`, `jdk.crypto.ec`, ...; the app starts from it and loads the reference models.
+* Java 21: `./gradlew build` (all tests) passes in the four repositories. After the toolchain
+  change, a Gradle daemon started before it failed to reuse bmm-tools' configuration cache
+  (`Could not load the value of field __buildFusService__` of grammar-tools' `compileKotlin`);
+  a fresh daemon has no such problem (checked on clean clones, with 17 and 21): `./gradlew --stop`
+  after changing the toolchain.
+* Conveyor's free licence for open-source apps: `app.vcs-url` set, and the packaging credited
+  (Help > About: "Packaged with Conveyor"). The About window shows `app.version`.
 
 ## 2. First-run setup (in the app)
 
@@ -293,7 +339,7 @@ On a tag `vX.Y.Z` of splash-wb:
 1. Ubuntu runner: check out the four repositories side by side (the three back-end repos at the
    refs given in the workflow, or in a file of splash-wb, e.g. `release/refs.properties`).
 2. Set up JDK 17 (for Gradle); install Conveyor (download its Linux package, pinned version).
-3. `./gradlew build` (all tests) and `./gradlew :app:generateConveyorConfig`.
+3. `./gradlew build` (all tests, and the jars) and `./gradlew :app:writeConveyorConfig`.
 4. `conveyor make copied-site`, with the signing keys and the GitHub token from the repository's
    secrets (`CONVEYOR_ROOT_KEY` or the signing certificates, `GITHUB_TOKEN`).
 5. The release notes: the changes, and the refs of the back-end repos.
@@ -303,14 +349,31 @@ catch platform differences (paths, case sensitivity, line endings) before a rele
 
 ## 4. Signing
 
-* **Phase 1 (testers):** self-signed (Conveyor's root key, kept as a CI secret); Windows testers need
-  a local admin once; macOS testers use the launch script.
-* **Phase 2 (public):**
-  * macOS: Apple Developer Program membership (organisation: Ars Semantica), a Developer ID
-    Application certificate, an App Store Connect API key for notarization;
-  * Windows: Azure Trusted Signing (or an OV certificate on an HSM/cloud signer);
-  * all as CI secrets, referenced from `conveyor.conf` (`app.mac.certificate`,
-    `app.mac.notarization`, `app.windows.signing-key`/cloud signing settings).
+* **Phase 1 (testers):** self-signed (Conveyor's root key, kept as a CI secret).
+  * Windows: a self-signed MSIX installs only once its certificate is in the machine's store
+    (`LocalMachine\TrustedPeople`): an administrator action, which most users may not take (the
+    user's own store is not enough for MSIX). So testers without admin rights use the zip
+    (`splash-wb-<version>-windows-amd64.zip`: unzipped in the profile, `bin\SPLASH WorkBench.exe` run; no
+    certificate, no updates; SmartScreen's "More info > Run anyway" if downloaded); developers may
+    trust the certificate (`Import-Certificate -FilePath splash-wb.crt -CertStoreLocation
+    Cert:\LocalMachine\TrustedPeople`, as admin, once per machine) and install the `.msix`.
+    `splash-wb.exe` (the small installer) and `install.ps1` download from the release site: they
+    work only once a release is published.
+  * macOS: the zip of the architecture, unpacked with `ditto -x -k`, its quarantine removed
+    (`xattr -r -d com.apple.quarantine "SPLASH WorkBench.app"`), as `launch.mac` does (which
+    downloads from the release site); no admin rights needed in `~/Applications`.
+* **Windows signing, before any release beyond the developers:** since users cannot trust a
+  self-signed certificate themselves, Windows needs a certificate chaining to a root it trusts:
+  then the MSIX installs per user, with no admin action, and updates itself. Azure Trusted Signing
+  (Azure Artifact Signing; check its availability to a UK organisation, Ars Semantica), or an OV
+  certificate on an HSM/cloud signer. An organisation's IT may instead deploy the self-signed
+  certificate to its machines (Group Policy, Intune), e.g. for a pilot site; managed machines may
+  also block sideloading or App Installer by policy, which their IT must allow.
+* **macOS signing, for the public release:** Apple Developer Program membership (organisation:
+  Ars Semantica), a Developer ID Application certificate, an App Store Connect API key for
+  notarization.
+* The keys and certificates as CI secrets, referenced from `conveyor.conf` (`app.mac.certificate`,
+  `app.mac.notarization`, `app.windows.signing-key`/cloud signing settings).
 
 ## Phases
 
@@ -321,8 +384,10 @@ catch platform differences (paths, case sensitivity, line endings) before a rele
    manifest, the `workspace` module (JGit), the Set up workspace window, the config writing;
    tests.
 3. **Pull requests and releases:** the check workflow on pull requests (Linux, Windows, macOS),
-   branch protection; the release workflow, GitHub Releases, the download page.
-4. **Signing and notarization** (phase 2 of signing), once the certificates exist.
+   branch protection; the release workflow, GitHub Releases, the download page. Windows signing
+   (see 4) before the first release to users beyond the developers: until then, Windows testers use
+   the zip.
+4. **macOS signing and notarization**, once the certificates exist (Windows signing done in 3).
 5. **Updates:** a second release, checking the update on each OS (MSIX, Sparkle, apt).
 
 ## Open questions

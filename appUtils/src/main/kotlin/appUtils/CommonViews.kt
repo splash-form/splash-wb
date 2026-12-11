@@ -93,3 +93,10 @@ const val PRODUCT_NAME: String = "SPLASH WorkBench"
 /** The text of the About dialog, with the SPLASH logo of [ABOUT_LOGO_SIZE] dp. */
 internal const val ABOUT_TEXT: String = "A modelling tool for working with archetypes, templates, and terminology.\n\n(c) 2025- Ars Semantica, UK"
 internal const val ABOUT_LOGO_SIZE: Int = 96
+
+/** The credit of the packaging, asked for by Conveyor's licence for open-source apps. */
+internal const val ABOUT_PACKAGING: String = "Packaged with Conveyor: hydraulic.dev"
+
+/** The version of the application: given by its package (Conveyor's `app.version`), else (run from Gradle or the IDE) none. */
+val APP_VERSION: String?
+    get() = System.getProperty("app.version")?.takeIf { it -> it.isNotBlank() }

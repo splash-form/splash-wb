@@ -69,3 +69,7 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+# Conveyor: the config generated from Gradle, and the packages made
+generated.conveyor.conf
+output/

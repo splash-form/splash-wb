@@ -30,7 +30,7 @@ class BuildConvention : Plugin<Project> {
             // built under a different ambient JDK fails dependency resolution with a
             // "compatible with JVM runtime version N" mismatch.
             extensions.configure(KotlinJvmProjectExtension::class.java) {
-                jvmToolchain(17)
+                jvmToolchain(21)
             }
 
             dependencies {

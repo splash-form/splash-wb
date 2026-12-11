@@ -3,6 +3,14 @@
 // repos, pulled in as Gradle composite builds and referenced by coordinate
 // ("org.splashform:<module>:<version>"), substituted with the real projects at source level.
 
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        // Hydraulic's repository, for the Conveyor plugin (packaging: conveyor.conf)
+        maven("https://maven.hq.hydraulic.software")
+    }
+}
+
 dependencyResolutionManagement {
     @Suppress("UnstableApiUsage")
     repositories {

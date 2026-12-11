@@ -185,14 +185,16 @@ fun windowTitle(kind: String, resource: String?): String =
 /** The About window of the SPLASH WorkBench, with the SPLASH logo; [onClose] once closed. */
 @Composable
 fun AboutWindow(onClose: () -> Unit) {
-    DialogWindow(onCloseRequest = onClose, title = "About $PRODUCT_NAME", state = rememberDialogState(width = 440.dp, height = 380.dp), resizable = false) {
+    DialogWindow(onCloseRequest = onClose, title = "About $PRODUCT_NAME", state = rememberDialogState(width = 440.dp, height = 440.dp), resizable = false) {
         val logo = remember { Platform.appIcon() }
         WorkbenchTheme {
             Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Image(logo, contentDescription = "SPLASH logo", modifier = Modifier.size(ABOUT_LOGO_SIZE.dp))
                     Text(PRODUCT_NAME, style = MaterialTheme.typography.titleLarge)
+                    Text(APP_VERSION?.let { it -> "Version $it" } ?: "Development build", style = MaterialTheme.typography.bodyMedium)
                     Text(ABOUT_TEXT, textAlign = TextAlign.Center)
+                    Text(ABOUT_PACKAGING, style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = onClose) { Text("OK") }
                 }
             }

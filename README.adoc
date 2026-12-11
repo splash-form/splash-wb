@@ -1,4 +1,4 @@
-= splash-wb: the SPLASH WorkBench
+= The SPLASH WorkBench
 :toc: macro
 :toclevels: 1
 
