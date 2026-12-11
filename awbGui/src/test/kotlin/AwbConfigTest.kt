@@ -107,6 +107,35 @@ class AwbConfigTest {
     }
 
     @Test
+    fun aForgottenLibraryIsRemovedFromTheFileTheRestKept() {
+        val file = File(directory, "splash-wb.cfg.json")
+        file.writeText(
+            """
+            {
+              "archetype_libraries": {
+                "locations": { "ref": "/libraries/ref", "ckm": "/libraries/ckm" },
+                "current_library_name": "ckm",
+                "other": 1
+              }
+            }
+            """.trimIndent()
+        )
+        val config = AwbConfig(file)
+        config.removeLibrary("ref")
+        // another library current stays so
+        assertEquals("ckm", config.currentLibrary)
+        config.removeLibrary("ckm")
+        assertEquals(emptyMap(), config.libraries)
+        assertNull(config.currentLibrary)
+        assertNull(config.save())
+
+        val saved = AwbConfig(file)
+        assertEquals(emptyMap(), saved.libraries)
+        assertNull(saved.currentLibrary)
+        assertTrue("\"other\"" in file.readText(), file.readText())
+    }
+
+    @Test
     fun aFileChangedSinceReadIsNotOverwritten() {
         val file = File(directory, "splash-wb.cfg.json")
         file.writeText("{ \"archetype_libraries\": { \"locations\": {} } }")

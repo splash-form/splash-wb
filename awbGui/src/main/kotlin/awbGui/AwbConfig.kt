@@ -72,6 +72,13 @@ class AwbConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
         libraries = libraries + (name to path)
     }
 
+    /** Remove the library [name] from the [libraries] (and as the [currentLibrary], if it is); its directory is not changed. */
+    fun removeLibrary(name: String) {
+        libraries = libraries - name
+        if (currentLibrary == name)
+            currentLibrary = null
+    }
+
     // ---- File ----
 
     override fun readMembers(root: JsonObject) {

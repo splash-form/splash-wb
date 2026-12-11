@@ -95,6 +95,27 @@ class WorkbenchApp(config: WorkbenchConfig, host: AppHost) : WindowKind {
         }
     }
 
+    /** The window showing the reference model [tag] of the config, or to show it once loaded; null if none. */
+    fun windowShowing(tag: String): WorkbenchWindow? =
+        windows.firstOrNull { it -> (it.state.repositoryPath ?: it.initialPath)?.let { path -> config.tagOf(path) } == tag }
+
+    /**
+     * Forget the reference model [tag]: removed from the config, which is saved; its directory is
+     * not changed (its repository stays in the [BmmEnv] until the application ends). Not while a
+     * window shows it. Returns why it was not forgotten; null if it was (or was not in the config).
+     */
+    fun forgetReferenceModel(tag: String): String? {
+        reloadConfigIfChanged()
+        return when {
+            tag !in config.referenceModels -> null
+            windowShowing(tag) != null -> "The reference model $tag is shown in a Model window: close that window first."
+            else -> {
+                config.removeReferenceModel(tag)
+                saveConfig()?.let { it -> "Cannot save the config: $it" }
+            }
+        }
+    }
+
     /**
      * Show the class [className] of the model [modelId] of the reference model [tag] (of the
      * config): in the window showing it, brought to the front, if any; else in a new window,

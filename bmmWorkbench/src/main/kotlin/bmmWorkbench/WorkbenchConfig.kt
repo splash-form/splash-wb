@@ -76,6 +76,16 @@ class WorkbenchConfig(configFile: JsonConfigFile) : ConfigSection(configFile) {
         currentReferenceModel = tag
     }
 
+    /**
+     * Remove the reference model [tag] from the [referenceModels] (and as the
+     * [currentReferenceModel], if it is); its directory is not changed. Its publishing jobs are kept.
+     */
+    fun removeReferenceModel(tag: String) {
+        referenceModels = referenceModels - tag
+        if (currentReferenceModel == tag)
+            currentReferenceModel = null
+    }
+
     /** The tag of the reference model whose root directory is [path]; null if none. */
     fun tagOf(path: String): String? {
         val directory = File(path).absoluteFile

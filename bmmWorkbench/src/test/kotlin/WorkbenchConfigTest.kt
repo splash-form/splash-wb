@@ -81,6 +81,36 @@ class WorkbenchConfigTest {
     }
 
     @Test
+    fun aForgottenReferenceModelIsRemovedFromTheFileItsJobsKept() {
+        file.parentFile.mkdirs()
+        file.writeText(
+            """
+            {
+              "reference_models": { "splash": "/a/splash-bmm", "openehr": "/a/openehr-bmm" },
+              "current_reference_model": "openehr",
+              "reference_model_settings": {
+                "publishing_profiles": { "antora_publisher": { "openehr-doc": { "source": "openehr", "output": "/a/oe-doc" } } }
+              }
+            }
+            """.trimIndent()
+        )
+        val config = WorkbenchConfig(file)
+        config.removeReferenceModel("openehr")
+        assertEquals(mapOf("splash" to "/a/splash-bmm"), config.referenceModels)
+        assertNull(config.currentReferenceModel)
+        assertNull(config.save())
+
+        val saved = WorkbenchConfig(file)
+        assertEquals(mapOf("splash" to "/a/splash-bmm"), saved.referenceModels)
+        assertNull(saved.currentReferenceModel)
+        assertNotNull(saved.jobSettings(JobId(PublisherKind.ANTORA, "openehr-doc")))
+        // the directory is not touched, and another model current stays so
+        config.useReferenceModel("/a/splash-bmm")
+        config.removeReferenceModel("absent")
+        assertEquals("splash", config.currentReferenceModel)
+    }
+
+    @Test
     fun savesWhatItReadsAndKeepsTheRest() {
         file.parentFile.mkdirs()
         file.writeText(

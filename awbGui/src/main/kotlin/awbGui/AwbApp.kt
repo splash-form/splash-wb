@@ -140,6 +140,23 @@ class AwbApp(config: AwbConfig, host: AppHost) : WindowKind {
     fun windowShowing(name: String, except: LibraryState? = null): AwbWindow? =
         windows.firstOrNull { it -> it.state !== except && it.libraryName == name }
 
+    /**
+     * Forget the library [name]: removed from the config, which is saved; its directory is not
+     * changed. Not while a window shows it. Returns why it was not forgotten; null if it was (or
+     * was not in the config).
+     */
+    fun forgetLibrary(name: String): String? {
+        reloadConfigIfChanged()
+        return when {
+            name !in config.libraries -> null
+            windowShowing(name) != null -> "The archetype library $name is shown in a Library window: close that window first."
+            else -> {
+                config.removeLibrary(name)
+                saveConfig()?.let { it -> "Cannot save the config: $it" }
+            }
+        }
+    }
+
     /** Keep the windows showing a library in the [config], their places and sizes, and save it. */
     fun saveWindows() {
         config.windows = windows.mapNotNull { it -> it.config() }
